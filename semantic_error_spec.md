@@ -388,9 +388,7 @@ misnomer version
 
 ## 10\. Installation and Dependencies
 
-misnomer is not yet on PyPI; install from GitHub (see the README, "Installation"):
-
-pip install "misnomer @ git+https://github.com/apjanco/misnomer.git"
+pip install misnomer  (full scorer: pip install "misnomer[model,gates]"; see the README, "Installation")
 
 Core dependencies:
 

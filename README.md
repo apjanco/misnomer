@@ -1,10 +1,14 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="logo-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="logo-light.png">
-  <img width="100" src="logo-light.png" alt="Misnomer Logo">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/apjanco/misnomer/main/logo-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/apjanco/misnomer/main/logo-light.png">
+  <img width="100" src="https://raw.githubusercontent.com/apjanco/misnomer/main/logo-light.png" alt="Misnomer Logo">
 </picture>
 
 # misnomer
+
+[![PyPI](https://img.shields.io/pypi/v/misnomer)](https://pypi.org/project/misnomer/)
+[![Python](https://img.shields.io/pypi/pyversions/misnomer)](https://pypi.org/project/misnomer/)
+[![License](https://img.shields.io/pypi/l/misnomer)](LICENSE)
 
 **Semantic error measurement for OCR/HTR output.**
 
@@ -12,26 +16,39 @@ Vision-Language Models used for OCR and HTR tend to substitute semantically plau
 
 ## Installation
 
-misnomer is not on PyPI yet (see [docs/publishing.md](docs/publishing.md)).
-Install it from GitHub:
-
 ```bash
-pip install "misnomer @ git+https://github.com/apjanco/misnomer.git"
+pip install misnomer
 ```
 
-To enable the transformer-backed perplexity scorer and sentence-transformer embedder:
+The core install has no transformer dependencies and runs in `text_only` mode
+(see "Operational tiers" below). For the full scorer, install the extras:
 
 ```bash
-pip install "misnomer[model] @ git+https://github.com/apjanco/misnomer.git"
+pip install "misnomer[model,gates]"
 ```
 
-For multilingual collections:
+| Extra | Installs | Enables |
+|-------|----------|---------|
+| `model` | `torch`, `transformers`, `sentence-transformers` | The causal LM and sentence-transformer embedder (`full` mode) |
+| `gates` | `pyspellchecker` | The dictionary-backed GARBLE gate used by scorer v1.1 (the default). Without it the gate is switched off, and `strict=True` raises an error |
+| `multilingual` | `sentence-transformers` | Multilingual embedders for non-English collections |
 
-```bash
-pip install "misnomer[model,multilingual] @ git+https://github.com/apjanco/misnomer.git"
+With uv: `uv add "misnomer[model,gates]"`.
+
+**Model downloads are opt-in.** By default misnomer loads its models only from
+the local Hugging Face cache. On a machine where they aren't cached yet, it
+logs a warning and falls back to `text_only` mode. Download them once
+(`Qwen/Qwen2.5-0.5B` and `sentence-transformers/all-MiniLM-L6-v2`, ~1.1 GB),
+and later runs with the defaults use the cache:
+
+```python
+import misnomer
+misnomer.score("warm up", "warm up", config=misnomer.ScorerConfig(allow_download=True))
 ```
 
-Once it is published, these become `pip install misnomer`, `pip install "misnomer[model]"`, and so on.
+From the CLI, pass `--allow-download` to `misnomer score` or `score-batch`.
+Use `ScorerConfig(strict=True)` to make a missing model an error rather than a
+silent downgrade; check `report.scorer_mode` to see what actually ran.
 
 ## Quick start
 
@@ -78,8 +95,8 @@ html = misnomer.highlight(
 ## CLI
 
 ```bash
-# Score a single pair from files
-misnomer score --predicted pred.txt --ground-truth gt.txt --output report.json
+# Score a single pair from files (--allow-download fetches models on first use)
+misnomer score --predicted pred.txt --ground-truth gt.txt --output report.json --allow-download
 
 # Batch scoring from a CSV (columns: predicted, ground_truth)
 misnomer score-batch --input pairs.csv --output reports.json
@@ -87,9 +104,13 @@ misnomer score-batch --input pairs.csv --output reports.json
 # Generate HTML highlighting
 misnomer highlight --report report.json --output highlighted.html
 
-# Show package and scorer version
+# Show package version and the Python API's default scorer version
 misnomer version
 ```
+
+Note: `score` and `score-batch` default to `--scorer-version 1.0`, while the
+Python API (`ScorerConfig`) defaults to `1.1`. Pass `--scorer-version 1.1` for
+the same behaviour as `misnomer.score()`.
 
 ## How it works
 

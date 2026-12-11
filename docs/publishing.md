@@ -1,10 +1,12 @@
 # Publishing misnomer to PyPI
 
-misnomer is not on PyPI yet. The name `misnomer` was unclaimed as of
-2026-12-11 (`https://pypi.org/pypi/misnomer/json` returned 404); the first
-successful upload claims it. Packaging is already set up: `uv build` produces
-a clean sdist and wheel from `pyproject.toml` (build backend `uv_build`), and
-both include `src/misnomer/data/`.
+misnomer is published on PyPI: <https://pypi.org/project/misnomer/>.
+Version 0.1.0 was uploaded on 2026-12-11. Packaging is set up: `uv build`
+produces an sdist and wheel from `pyproject.toml` (build backend `uv_build`),
+and both include `src/misnomer/data/`, `LICENSE`, and `NOTICE`.
+
+The sections on the first release are kept for reference; for later
+releases, see "Every release" at the end.
 
 ## Before the first release
 
@@ -15,10 +17,11 @@ both include `src/misnomer/data/`.
 2. **Check the metadata** in `pyproject.toml`: `version`, `description`,
    `authors`, `requires-python`, and `[project.urls]`. Consider adding
    `classifiers` and `keywords` for search.
-3. **Fix the README logo for PyPI.** PyPI renders `README.md` as the project
-   page but cannot resolve relative image paths (`logo-light.png`). Use
-   absolute URLs, e.g.
-   `https://raw.githubusercontent.com/apjanco/misnomer/main/logo-light.png`.
+3. **README images use absolute URLs.** PyPI renders `README.md` as the
+   project page but cannot resolve relative image paths, so the logo points at
+   `https://raw.githubusercontent.com/apjanco/misnomer/main/…`. The 0.1.0 page
+   predates this fix; it takes effect with the next release, since a release's
+   description cannot be changed after upload.
 4. **Run the checks:** `uv sync --all-extras --group dev && uv run pytest -q`.
 
 ## Test on TestPyPI first
@@ -104,5 +107,6 @@ This publishes on every GitHub release with no long-lived token stored anywhere.
   (`scorer_version` in `ScorerConfig`, see the README's "Scorer versioning")
   are independent. Bump the package version for any release; bump the scorer
   version only when scores would change.
-- After publishing, the README's `pip install misnomer` instructions become
-  accurate; remove the "not yet on PyPI" note in the README's Installation section.
+- Build from a clean tree on the commit you tag: `rm -rf dist && uv build`.
+- Check the rendered description on TestPyPI first if the README changed;
+  it cannot be edited on PyPI once a version is uploaded.
