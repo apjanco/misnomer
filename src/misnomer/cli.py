@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+from importlib.metadata import version as package_version
 from pathlib import Path
 
 import typer
@@ -81,6 +82,6 @@ def highlight_command(
 
 @app.command("version")
 def version_command() -> None:
-    typer.echo("misnomer package version 0.1.0")
-    typer.echo("default scorer version 1.0")
+    typer.echo(f"misnomer package version {package_version('misnomer')}")
+    typer.echo(f"default scorer version {ScorerConfig().scorer_version}")
 
