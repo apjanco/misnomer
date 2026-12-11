@@ -6,19 +6,51 @@ modified by the rescoring pipeline; all derived outputs go to
 
 ## License
 
-The Apache-2.0 license of the misnomer code does **not** cover this data.
+The Apache-2.0 license of the misnomer code does **not** cover this data, or
+the IAM-derived files listed under "Where IAM text appears" below.
 
-- **Ground truth** (`ground_truth` field in every file, and the ground-truth
-  words in `outputs/` and `evaluation/derived/`): IAM Handwriting Database
-  transcriptions, obtained via the Hugging Face dataset
-  [`Teklia/IAM-line`](https://huggingface.co/datasets/Teklia/IAM-line). They
-  remain under the IAM database's terms and that dataset's license; consult
-  both before reuse or redistribution.
+### IAM ground truth: non-commercial research only
+
+The `ground_truth` field in every file is text from the IAM Handwriting
+Database (University of Bern, FKI group), obtained via the Hugging Face
+dataset [`Teklia/IAM-line`](https://huggingface.co/datasets/Teklia/IAM-line).
+The official terms, verbatim from the
+[IAM database page](https://fki.tic.heia-fr.ch/databases/iam-handwriting-database)
+(read 2026-12-11 via the Internet Archive snapshot of 2026-11-21; the live site
+currently serves an expired TLS certificate):
+
+> **Terms of Use and Citation Request.** This database may be used for
+> non-commercial research purpose only. If you publish material based on this
+> database, we request you to include a reference to paper [4].
+
+> [4] U. Marti and H. Bunke. The IAM-database: An English Sentence Database
+> for Off-line Handwriting Recognition. *Int. Journal on Document Analysis and
+> Recognition*, Volume 5, pages 39–46, 2002.
+> [doi:10.1007/s100320200071](https://doi.org/10.1007/s100320200071)
+
+Download from FKI requires registration, which accepts the same terms. The
+Teklia/IAM-line card declares `license: mit` but says nothing about the
+upstream terms; a repackager's license cannot relax them, so treat the IAM
+terms as binding. The terms do not explicitly address redistributing the
+transcriptions. Their text is itself drawn from the LOB corpus of British
+English (reference [5] on the IAM page), which has its own terms.
+
+### Everything else
+
 - **Model transcriptions** (`predicted_text`) were produced by the systems
   named in each file name and are subject to those providers' terms of use.
+  They largely reproduce the IAM text, so the IAM terms apply to them too.
 - **Scores, tables, and annotations** produced by misnomer and the analysis
-  scripts: TODO(author) — state a license (e.g. CC-BY-4.0) once the IAM
-  redistribution terms are confirmed.
+  scripts contain IAM words and lines, so they can be offered under
+  non-commercial terms at most (e.g. CC-BY-NC-4.0). TODO(author): choose.
+
+### Where IAM text appears in this repository
+
+`evaluation/*.jsonl`, `outputs/`, `evaluation/derived/` (gitignored),
+`tests/test_data.jsonl`, `tests/test_data_semerr.jsonl`,
+`scripts/false_positives/high_semantic_errors.csv`, the notebooks
+(`tests/eval_notebook.ipynb`, `scripts/*/analysis.ipynb`), `tests/test_notes.md`,
+and single example lines quoted in a few tests and source comments.
 
 ## Source of truth: the seven per-model files
 

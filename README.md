@@ -233,6 +233,7 @@ observed x86_64 vs the snapshot machine) don't fail the suite.
 The misnomer code is licensed under the [Apache License 2.0](LICENSE).
 `src/misnomer/data/confusables.txt` is Unicode data used under the Unicode
 License v3; see [NOTICE](NOTICE). The evaluation data in `evaluation/` and
-`outputs/` is **not** covered by the Apache License: it contains IAM
-ground-truth text under its own terms. See
+`outputs/`, and some test fixtures, are **not** covered by the Apache License:
+they contain text from the IAM Handwriting Database, which may be used for
+non-commercial research only. See
 [evaluation/README_DATA.md](evaluation/README_DATA.md#license).

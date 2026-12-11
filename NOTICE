@@ -13,5 +13,9 @@ This product bundles third-party data:
     https://www.unicode.org/license.txt. Unicode and the Unicode Logo are
     registered trademarks of Unicode, Inc. in the U.S. and other countries.
 
-The evaluation data in evaluation/ is not covered by the Apache License; see
-the "License" section of evaluation/README_DATA.md.
+Text from the IAM Handwriting Database (non-commercial research use only)
+appears in evaluation/, outputs/, tests/test_data*.jsonl,
+scripts/false_positives/high_semantic_errors.csv, the notebooks, and as
+quoted example lines in some tests and source comments. That text is not
+covered by the Apache License; see the "License" section of
+evaluation/README_DATA.md.
