@@ -1,0 +1,33 @@
+---
+version: https://codecheck.org.uk/spec/config/1.0/
+
+# TODO(author): fill in paper metadata before submitting to the CODECHECK register.
+paper:
+  title: "TODO: paper title"
+  authors:
+    - name: "TODO: corresponding author (must be listed first)"
+      ORCID: "TODO: 0000-0000-0000-0000"
+  reference: "TODO: DOI, arXiv ID, or e.g. 'Under review at <venue>'"
+
+# Files a codechecker must regenerate by running ./reproduce.sh (smoke run:
+# every 100th IAM line; ~1.5 min on a CUDA GPU including model download).
+# Committed copies are the authors' reference run (CUDA, float32), so a
+# checker can diff against them; other hardware may differ in late decimals. The full run (FULL=1 ./reproduce.sh, writes
+# to outputs/full/) is optional; see README "Reproducing the evaluation".
+manifest:
+  - file: outputs/summary_table.txt
+    comment: "Main table: coverage, IER, IER+, smooth share, trap rate per system"
+  - file: outputs/sensitivity_tables.txt
+    comment: "Deadband sensitivity and entity-strata IER+ (screened)"
+  - file: outputs/rescored/substitutions.csv
+    comment: "Every scored substitution with class and surprisal contrast (delta)"
+
+# Inputs, not outputs: evaluation/<system>_results.jsonl hold the original
+# transcriptions. VLM outputs came from paid APIs and are not regenerated in
+# the check; provenance is documented in evaluation/README_DATA.md.
+
+# The codechecker fills in the fields below.
+codechecker:
+  - name: "TODO"
+    ORCID: "TODO"
+report: "TODO: Zenodo DOI of the CODECHECK certificate"

@@ -15,6 +15,11 @@ dependencies = [
     "typer>=0.24.1",
 ]
 
+[project.urls]
+Homepage = "https://github.com/apjanco/misnomer"
+Repository = "https://github.com/apjanco/misnomer"
+Issues = "https://github.com/apjanco/misnomer/issues"
+
 [project.scripts]
 misnomer = "misnomer.cli:app"
 

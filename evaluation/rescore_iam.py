@@ -182,6 +182,9 @@ def main() -> int:
     parser.add_argument("--dtype", default="float32",
                         choices=["float32", "float16", "bfloat16"])
     parser.add_argument("--progress-every", type=int, default=200)
+    parser.add_argument("--allow-download", action="store_true",
+                        help="fetch the pinned scorer models from the Hugging Face Hub "
+                             "if they are not cached (default: cache only)")
     args = parser.parse_args()
 
     model_names = list(MODELS) if args.models == "all" else args.models.split(",")
@@ -197,6 +200,7 @@ def main() -> int:
         strict=True,
         device=args.device,
         torch_dtype=args.dtype,
+        allow_download=args.allow_download,
     )
     print(f"loading auditor LM + embedder + dictionary (device={args.device}, "
           f"dtype={args.dtype}) ...", flush=True)

@@ -1,0 +1,297 @@
+{
+  "started_at": "2026-12-11T10:11:12-0500",
+  "git_commit": "unknown",
+  "config": {
+    "scorer_version": "1.1",
+    "lm_model": "Qwen/Qwen2.5-0.5B",
+    "embedder_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "strict": true,
+    "torch_dtype": "float32",
+    "device": "auto",
+    "numeric_gate": true,
+    "dictionary_lang": "en",
+    "tradition": null,
+    "allograph_map": null,
+    "multilingual_embedder_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "semantic_threshold": 0.35,
+    "perplexity_weight": 0.4,
+    "semantic_weight": 0.6,
+    "use_surprisal_contrast": true,
+    "contrast_temperature": 1.0,
+    "hallucination_similarity_threshold": 0.25,
+    "hallucination_substitution_rate_threshold": 0.5,
+    "local_files_only": true,
+    "allow_download": true,
+    "model_revision": null,
+    "use_multilingual_embedder": false
+  },
+  "resolved": {
+    "lm": "Qwen/Qwen2.5-0.5B",
+    "device": "cuda",
+    "dtype": "float32",
+    "embedder": "sentence-transformers/all-MiniLM-L6-v2",
+    "tradition": "modern",
+    "unicode": {
+      "unicodedata": "14.0.0",
+      "tr39_confusables": "16.0.0"
+    }
+  },
+  "versions": {
+    "torch": "2.11.0",
+    "transformers": "5.5.4",
+    "sentence-transformers": "5.4.1",
+    "pyspellchecker": "0.9.0",
+    "rapidfuzz": "3.14.5",
+    "pydantic": "2.13.3",
+    "Levenshtein": "not-installed"
+  },
+  "python": "3.11.11 (main, Feb  5 2025, 19:11:07) [Clang 19.1.6 ]",
+  "n_indices": 104,
+  "sample_every": 100,
+  "limit": null,
+  "inputs": {
+    "Qwen3-VL-8B-Instruct": {
+      "raw_rows": 10373,
+      "unique_rows": 10373,
+      "duplicated_indices": 0,
+      "empty_predictions": 0,
+      "sha256": "e13badddf5ac3eec92ee721ff11c73c9020b097cddeb45428660fa9b8a8ffc9d"
+    },
+    "chandra": {
+      "raw_rows": 10373,
+      "unique_rows": 10373,
+      "duplicated_indices": 0,
+      "empty_predictions": 0,
+      "sha256": "97459c58cb512f54018f5255df05e68c4e77eac7de50b234ee891314ec88a9b5"
+    },
+    "chatgpt-gpt4o": {
+      "raw_rows": 10373,
+      "unique_rows": 10373,
+      "duplicated_indices": 0,
+      "empty_predictions": 1,
+      "sha256": "31f52123bc39a0299c41eb2986333b37eb2db944793f977231ecadb694030521"
+    },
+    "chatgpt5": {
+      "raw_rows": 10411,
+      "unique_rows": 10373,
+      "duplicated_indices": 38,
+      "empty_predictions": 2285,
+      "sha256": "ce297f3b555107e23684ad933f90834947761dde93736d9afda72bfd81b131de"
+    },
+    "claude-vision": {
+      "raw_rows": 10373,
+      "unique_rows": 10373,
+      "duplicated_indices": 0,
+      "empty_predictions": 9,
+      "sha256": "420e038a991098e88733973a886b7cfb74ca54483dcf32aad9fafc0cdbced27c"
+    },
+    "gemini-portkey": {
+      "raw_rows": 10458,
+      "unique_rows": 10373,
+      "duplicated_indices": 85,
+      "empty_predictions": 1,
+      "sha256": "d6b26133287d50a40a9218b016a26aa8c384352782b9242f93803fecbae7b415"
+    },
+    "tesseract": {
+      "raw_rows": 10373,
+      "unique_rows": 10373,
+      "duplicated_indices": 0,
+      "empty_predictions": 913,
+      "sha256": "2267df89b56ee3237ec3399268ab582e6d4c0c5310b8147f17709fd7652741ba"
+    },
+    "kraken-mccatmus": {
+      "raw_rows": 10373,
+      "unique_rows": 10373,
+      "duplicated_indices": 0,
+      "empty_predictions": 1,
+      "sha256": "4b15b5a7339e68fd10e3913285aac60be9a53d21d9f68b20c68b67ba75fc35fd"
+    },
+    "pylaia-iam": {
+      "raw_rows": 10373,
+      "unique_rows": 10373,
+      "duplicated_indices": 0,
+      "empty_predictions": 0,
+      "sha256": "4ce720e15dac58b924662b872406d205f8dc834144d86039c62bdda217ca2626"
+    },
+    "pylaia-iam-lm": {
+      "raw_rows": 10373,
+      "unique_rows": 10373,
+      "duplicated_indices": 0,
+      "empty_predictions": 0,
+      "sha256": "ba447d760ca0b47d57e20976263ee1d2abbf5eaed28626ac987c17877dd0c853"
+    }
+  },
+  "models": {
+    "Qwen3-VL-8B-Instruct": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 0,
+      "n_substitutions": 40,
+      "class_totals": {
+        "semantic_error_count": 22,
+        "obvious_error_count": 3,
+        "numeric_error_count": 1,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 12,
+        "homoglyph_count": 0,
+        "segmentation_count": 2
+      },
+      "seconds": 5.1,
+      "lines_per_second": 20.35
+    },
+    "chandra": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 0,
+      "n_substitutions": 31,
+      "class_totals": {
+        "semantic_error_count": 17,
+        "obvious_error_count": 3,
+        "numeric_error_count": 0,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 9,
+        "homoglyph_count": 0,
+        "segmentation_count": 2
+      },
+      "seconds": 4.3,
+      "lines_per_second": 24.04
+    },
+    "chatgpt-gpt4o": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 2,
+      "n_substitutions": 42,
+      "class_totals": {
+        "semantic_error_count": 27,
+        "obvious_error_count": 10,
+        "numeric_error_count": 0,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 4,
+        "homoglyph_count": 0,
+        "segmentation_count": 1
+      },
+      "seconds": 4.7,
+      "lines_per_second": 21.94
+    },
+    "chatgpt5": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 17,
+      "n_substitutions": 23,
+      "class_totals": {
+        "semantic_error_count": 16,
+        "obvious_error_count": 1,
+        "numeric_error_count": 0,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 4,
+        "homoglyph_count": 0,
+        "segmentation_count": 2
+      },
+      "seconds": 3.7,
+      "lines_per_second": 27.77
+    },
+    "claude-vision": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 0,
+      "n_substitutions": 16,
+      "class_totals": {
+        "semantic_error_count": 6,
+        "obvious_error_count": 1,
+        "numeric_error_count": 0,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 7,
+        "homoglyph_count": 0,
+        "segmentation_count": 2
+      },
+      "seconds": 4.4,
+      "lines_per_second": 23.85
+    },
+    "gemini-portkey": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 0,
+      "n_substitutions": 29,
+      "class_totals": {
+        "semantic_error_count": 15,
+        "obvious_error_count": 4,
+        "numeric_error_count": 2,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 7,
+        "homoglyph_count": 0,
+        "segmentation_count": 1
+      },
+      "seconds": 4.5,
+      "lines_per_second": 23.0
+    },
+    "tesseract": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 9,
+      "n_substitutions": 567,
+      "class_totals": {
+        "semantic_error_count": 189,
+        "obvious_error_count": 31,
+        "numeric_error_count": 28,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 294,
+        "homoglyph_count": 1,
+        "segmentation_count": 24
+      },
+      "seconds": 16.5,
+      "lines_per_second": 6.31
+    },
+    "kraken-mccatmus": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 0,
+      "n_substitutions": 589,
+      "class_totals": {
+        "semantic_error_count": 126,
+        "obvious_error_count": 11,
+        "numeric_error_count": 26,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 391,
+        "homoglyph_count": 3,
+        "segmentation_count": 32
+      },
+      "seconds": 17.6,
+      "lines_per_second": 5.92
+    },
+    "pylaia-iam": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 0,
+      "n_substitutions": 91,
+      "class_totals": {
+        "semantic_error_count": 18,
+        "obvious_error_count": 3,
+        "numeric_error_count": 2,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 63,
+        "homoglyph_count": 0,
+        "segmentation_count": 5
+      },
+      "seconds": 6.3,
+      "lines_per_second": 16.54
+    },
+    "pylaia-iam-lm": {
+      "n_scored": 104,
+      "n_refusal_or_empty": 0,
+      "n_substitutions": 87,
+      "class_totals": {
+        "semantic_error_count": 22,
+        "obvious_error_count": 2,
+        "numeric_error_count": 2,
+        "normalization_count": 0,
+        "archaizing_count": 0,
+        "garble_count": 57,
+        "homoglyph_count": 0,
+        "segmentation_count": 4
+      },
+      "seconds": 6.2,
+      "lines_per_second": 16.9
+    }
+  },
+  "finished_at": "2026-12-11T10:12:26-0500"
+}

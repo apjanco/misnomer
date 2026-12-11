@@ -343,9 +343,24 @@ def smooth_screens(sub: dict, gt_tokens: list[str], pred_line: str) -> str | Non
 
 
 if __name__ == "__main__":
-    import sys
-    base = sys.argv[1] if len(sys.argv) > 1 else "evaluation/derived/full_v11"
-    dirs = {name: base for name in SYSTEMS}
-    print(summary_table(dirs, ci="--ci" in sys.argv))
+    import argparse
+    parser = argparse.ArgumentParser(
+        description="Summary and sensitivity tables over a rescored run.")
+    parser.add_argument("scored_dir", nargs="?", default="evaluation/derived/full_v11",
+                        help="output directory of rescore_iam.py")
+    parser.add_argument("--ci", action="store_true",
+                        help="add 95%% line-bootstrap CI on screened IER+ (slower)")
+    parser.add_argument("--out", default=None,
+                        help="also write summary_table.txt and sensitivity_tables.txt here")
+    args = parser.parse_args()
+    dirs = {name: args.scored_dir for name in SYSTEMS}
+    summary = summary_table(dirs, ci=args.ci)
+    sensitivity = sensitivity_tables(dirs)
+    print(summary)
     print()
-    print(sensitivity_tables(dirs))
+    print(sensitivity)
+    if args.out:
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "summary_table.txt").write_text(summary + "\n", encoding="utf-8")
+        (out / "sensitivity_tables.txt").write_text(sensitivity + "\n", encoding="utf-8")

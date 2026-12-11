@@ -1,0 +1,11 @@
+system                   cov     IER   IER+  IER+scr  share  sh-scr  sm/100scr         trap   seg
+Qwen3-VL-8B-Instruct    100%    24.8   11.8     9.69    48%     47%       29.0    14% (n=94  )    1
+chandra                 100%    19.4   14.0    12.92    72%     86%       54.5    10% (n=94  )    1
+chatgpt-gpt4o            98%    31.2    8.9     6.69    29%     25%       22.2    15% (n=95  )    0
+chatgpt5                 84%    19.9    4.0     3.97    20%     25%       20.0    12% (n=81  )    2
+claude-vision           100%     5.4    3.2     3.23    60%     60%       30.0     4% (n=98  )    1
+gemini-portkey          100%     4.5    3.4     3.41    75%     75%       37.5     3% (n=94  )    0
+tesseract                91%   201.2   35.0    14.58    17%     14%        3.9     0% (n=1   )   11
+kraken-mccatmus         100%   109.9   10.7     2.68    10%      4%        0.6   nan% (n=0   )   15
+pylaia-iam              100%    34.9    0.0     0.00     0%      0%        0.0    12% (n=8   )    2
+pylaia-iam-lm           100%    39.3    4.4     4.37    11%     12%        4.0    12% (n=8   )    1
