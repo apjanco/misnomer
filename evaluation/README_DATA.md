@@ -60,7 +60,7 @@ English (reference [5] on the IAM page), which has its own terms.
   `tests/test_data_semerr.jsonl` (90 lines each, used only by
   `tests/eval_notebook.ipynb`), `scripts/false_positives/high_semantic_errors.csv`,
   the notebooks (`tests/eval_notebook.ipynb`, `scripts/*/analysis.ipynb`,
-  `evaluation/full_eval_noteboot.ipynb`), `tests/test_notes.md`, and single
+  `archive/evaluation/full_eval_noteboot.ipynb`), `tests/test_notes.md`, and single
   example lines quoted in a few tests and source comments.
 
 ## Source of truth: the per-system files
@@ -143,9 +143,9 @@ and nothing in the workflow reads them; they remain in git history.
 
 - `full_eval_results.jsonl` (141,653 rows): self-appended composite;
   `image_path` no longer identified rows for 5 of 7 models. Was quarantined.
-  `evaluation/full_eval_noteboot.ipynb` read it.
+  `archive/evaluation/full_eval_noteboot.ipynb` read it.
 - `false_negatives_analysis.jsonl` (37,547 rows): derivation unclear; was
-  quarantined. `scripts/false_negatives/` read or wrote it.
+  quarantined. `archive/scripts/false_negatives/` read or wrote it.
 - `gemini-portkey_checkpoint.json`: the gemini-portkey run's resume
   checkpoint, a duplicate of `gemini-portkey_results.jsonl`.
 

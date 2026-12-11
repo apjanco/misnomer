@@ -2,7 +2,7 @@
 
 Background: without sentence-transformers the embedder degrades to character
 similarity, which inverts the SEMANTIC/OBVIOUS taxonomy (see
-misnomer-review.md, item 1.1). Strict mode turns that degradation into
+docs/notes/misnomer-review.md, item 1.1). Strict mode turns that degradation into
 StrictModeError. All paper/production runs set strict=True.
 """
 

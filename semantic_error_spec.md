@@ -1,4 +1,4 @@
-# **Misnomer (Semantic Paraphasia)** Ã¢â‚¬â€ Semantic Error Measurement for OCR/HTR
+# **Misnomer (Semantic Paraphasia)** — Semantic Error Measurement for OCR/HTR
 
 ### Package Specification v0.1
 
@@ -8,9 +8,9 @@
 
 ## 1\. Problem Statement
 
-Vision-Language Models (VLMs) used for OCR and HTR produce errors that are qualitatively different from traditional OCR failures. Rather than dropping characters or producing illegible noise, VLMs tend to substitute semantically plausible alternatives Ã¢â‚¬â€ synonyms, near-synonyms, contextually appropriate words Ã¢â‚¬â€ that pass human review undetected. These **semantic errors** are the most dangerous class of transcription mistake precisely because they are readable and feel correct.
+Vision-Language Models (VLMs) used for OCR and HTR produce errors that are qualitatively different from traditional OCR failures. Rather than dropping characters or producing illegible noise, VLMs tend to substitute semantically plausible alternatives — synonyms, near-synonyms, contextually appropriate words — that pass human review undetected. These **semantic errors** are the most dangerous class of transcription mistake precisely because they are readable and feel correct.
 
-Existing metrics (CER, WER) treat all substitutions equally. A character-level edit distance of 5 applies the same weight to `horse Ã¢â€ â€™ honse` (obvious, detectable) and `horse Ã¢â€ â€™ steed` (semantic, undetectable). This package is designed to make the second class of error visible, measurable, and legible to users.
+Existing metrics (CER, WER) treat all substitutions equally. A character-level edit distance of 5 applies the same weight to `horse → honse` (obvious, detectable) and `horse → steed` (semantic, undetectable). This package is designed to make the second class of error visible, measurable, and legible to users.
 
 ---
 
@@ -31,11 +31,11 @@ Existing metrics (CER, WER) treat all substitutions equally. A character-level e
 
 The package decouples **transcription** from **evaluation**. Whatever system produced the predicted text is irrelevant. `misnomer` treats both predicted and ground truth text as plain strings and applies its own fixed internal models to score them.
 
-\[Any OCR/HTR system\] Ã¢â€ â€™ predicted\_text
+\[Any OCR/HTR system\] → predicted\_text
 
                                         \\
 
-                                         Ã¢â€ â€™ misnomer.score() Ã¢â€ â€™ SemanticErrorReport
+                                         → misnomer.score() → SemanticErrorReport
 
                                         /
 
@@ -45,11 +45,11 @@ The package decouples **transcription** from **evaluation**. Whatever system pro
 
 | Type | Description | Example |
 | :---- | :---- | :---- |
-| `SEMANTIC` | Substitution that is semantically close to ground truth; likely to pass human review | `horse Ã¢â€ â€™ steed` |
-| `OBVIOUS` | Substitution that is semantically distant; likely detectable on reading | `horse Ã¢â€ â€™ house` |
-| `INSERTION` | Word present in prediction, absent in ground truth | Ã¢â‚¬â€ |
-| `DELETION` | Word present in ground truth, absent in prediction | Ã¢â‚¬â€ |
-| `MATCH` | Correct transcription | Ã¢â‚¬â€ |
+| `SEMANTIC` | Substitution that is semantically close to ground truth; likely to pass human review | `horse → steed` |
+| `OBVIOUS` | Substitution that is semantically distant; likely detectable on reading | `horse → house` |
+| `INSERTION` | Word present in prediction, absent in ground truth | — |
+| `DELETION` | Word present in ground truth, absent in prediction | — |
+| `MATCH` | Correct transcription | — |
 
 Only `SEMANTIC` and `OBVIOUS` substitutions receive a composite error score. The distinction is driven by embedding similarity between predicted and ground truth words.
 
@@ -57,7 +57,7 @@ Only `SEMANTIC` and `OBVIOUS` substitutions receive a composite error score. The
 
 **Signal 1 — Surprisal contrast (gold vs. predicted in context)** Using a fixed internal language model, compute the full-word surprisal (−log probability summed over all of the word's tokens) of *both* the ground-truth word and the predicted word under the identical ground-truth left-context, and take the signed difference `Δ = s(pred) − s(gold)`. When the model finds the misread word *more* fluent than the truth (`Δ < 0`), the language prior actively prefers the wrong word — the signature of a semantic override. This is mapped to an `override_risk = σ(−Δ / T)` in `[0, 1]`. Scoring both candidates under the same context (not the absolute perplexity of the gold word alone) is deliberate: a shared rarity term cancels, so a rare-but-correct word contributes zero risk. Absolute perplexity cannot make this distinction and systematically flags correct rare entities as false positives, because the correct word is frequently the rarer one. The legacy absolute-perplexity behaviour remains available via `use_surprisal_contrast=False`.
 
-**Signal 2 Ã¢â‚¬â€ Embedding similarity between predicted and ground truth** Using a fixed internal sentence-transformer, compute the semantic distance between the predicted word and the ground truth word. High similarity \= semantic error. Low similarity \= obvious error.
+**Signal 2 — Embedding similarity between predicted and ground truth** Using a fixed internal sentence-transformer, compute the semantic distance between the predicted word and the ground truth word. High similarity \= semantic error. Low similarity \= obvious error.
 
 These two signals combine into a composite score per substituted word pair.
 
@@ -73,11 +73,11 @@ The LM scorer does not need to be the same model that produced the transcription
 
 **Recommended default: `Qwen2.5-0.5B`**
 
-Rationale: Qwen2.5 is trained on an 18-trillion-token multilingual corpus, giving it strong coverage across modern and historical language varieties including non-Latin scripts. The 0.5B variant runs on CPU with modest RAM. Critically, because Nanonets-OCR-s, Nanonets-OCR2, and Chandra are all fine-tuned on top of Qwen2.5-VL-3B, using a Qwen2.5 base LM as the perplexity scorer creates a linguistically coherent evaluation Ã¢â‚¬â€ the scorer shares the same underlying language model family as the most common VLM transcription systems, without being the same model.
+Rationale: Qwen2.5 is trained on an 18-trillion-token multilingual corpus, giving it strong coverage across modern and historical language varieties including non-Latin scripts. The 0.5B variant runs on CPU with modest RAM. Critically, because Nanonets-OCR-s, Nanonets-OCR2, and Chandra are all fine-tuned on top of Qwen2.5-VL-3B, using a Qwen2.5 base LM as the perplexity scorer creates a linguistically coherent evaluation — the scorer shares the same underlying language model family as the most common VLM transcription systems, without being the same model.
 
 **Alternative: `GPT-2` (124M)** Well-understood, runs anywhere, no license restrictions. Weaker on non-English and historical text. Useful as a fast fallback or for English-only collections.
 
-**Future / domain-specific option: fine-tuned Qwen2.5-0.5B on historical corpora** For archival HTR work, a version fine-tuned on 18thÃ¢â‚¬â€œ19th century text would give meaningfully better perplexity signal. This is a future roadmap item (see Section 9).
+**Future / domain-specific option: fine-tuned Qwen2.5-0.5B on historical corpora** For archival HTR work, a version fine-tuned on 18th–19th century text would give meaningfully better perplexity signal. This is a future roadmap item (see Section 9).
 
 ### 4.2 Embedding Model for Semantic Distance
 
@@ -103,7 +103,7 @@ report \= misnomer.score(
 
 )
 
-print(report.document\_score)       \# float, 0.0Ã¢â‚¬â€œ1.0
+print(report.document\_score)       \# float, 0.0–1.0
 
 print(report.word\_scores)          \# list of WordScore objects
 
@@ -215,37 +215,37 @@ html \= misnomer.highlight(
 
 misnomer/
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ \_\_init\_\_.py              \# public API: score(), score\_batch(), highlight()
+├── \_\_init\_\_.py              \# public API: score(), score\_batch(), highlight()
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ aligner.py               \# word-level sequence alignment (WER-style)
+├── aligner.py               \# word-level sequence alignment (WER-style)
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ scorer.py                \# perplexity \+ embedding distance computation
+├── scorer.py                \# perplexity \+ embedding distance computation
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ classifier.py            \# SEMANTIC vs OBVIOUS classification logic
+├── classifier.py            \# SEMANTIC vs OBVIOUS classification logic
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ composite.py             \# combining signals into composite score
+├── composite.py             \# combining signals into composite score
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ highlight.py             \# HTML highlighting utility
+├── highlight.py             \# HTML highlighting utility
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ report.py                \# SemanticErrorReport \+ WordScore dataclasses
+├── report.py                \# SemanticErrorReport \+ WordScore dataclasses
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ models/
+├── models/
 
-Ã¢â€â€š   Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ lm.py                \# LM loader \+ perplexity computation
+│   ├── lm.py                \# LM loader \+ perplexity computation
 
-Ã¢â€â€š   Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ embedder.py          \# sentence-transformer loader \+ similarity
+│   └── embedder.py          \# sentence-transformer loader \+ similarity
 
-Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ cli.py                   \# command-line interface
+├── cli.py                   \# command-line interface
 
-Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ tests/
+└── tests/
 
-    Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ test\_aligner.py
+    ├── test\_aligner.py
 
-    Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ test\_scorer.py
+    ├── test\_scorer.py
 
-    Ã¢â€Å“Ã¢â€â‚¬Ã¢â€â‚¬ test\_classifier.py
+    ├── test\_classifier.py
 
-    Ã¢â€â€Ã¢â€â‚¬Ã¢â€â‚¬ fixtures/            \# sample predicted/GT pairs for testing
+    └── fixtures/            \# sample predicted/GT pairs for testing
 
 ### 6.1 Alignment (`aligner.py`)
 
@@ -255,7 +255,7 @@ predicted:    "The horse stood in the field"
 
 ground truth: "The house stood in the field"
 
-              Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+              ─────────────────────────────
 
 alignment:    MATCH  SUBST  MATCH  MATCH MATCH MATCH
 
@@ -358,7 +358,7 @@ report \= misnomer.score(
 
     ground\_truth=...,
 
-    lm\_model="gpt2",          \# custom Ã¢â‚¬â€ disables reproducibility guarantee
+    lm\_model="gpt2",          \# custom — disables reproducibility guarantee
 
     scorer\_version="custom"
 
@@ -388,19 +388,21 @@ misnomer version
 
 ## 10\. Installation and Dependencies
 
-pip install misnomer
+misnomer is not yet on PyPI; install from GitHub (see the README, "Installation"):
+
+pip install "misnomer @ git+https://github.com/apjanco/misnomer.git"
 
 Core dependencies:
 
-- `transformers` Ã¢â‚¬â€ LM loading and forward pass  
-- `sentence-transformers` Ã¢â‚¬â€ embedding model  
-- `torch` Ã¢â‚¬â€ tensor operations (CPU sufficient for default models)  
-- `numpy` Ã¢â‚¬â€ alignment and scoring math  
+- `transformers` — LM loading and forward pass  
+- `sentence-transformers` — embedding model  
+- `torch` — tensor operations (CPU sufficient for default models)  
+- `numpy` — alignment and scoring math  
 - `dataclasses` (stdlib)
 
 Optional:
 
-- `rich` Ã¢â‚¬â€ CLI output formatting
+- `rich` — CLI output formatting
 
 Model weights are downloaded on first use from HuggingFace Hub and cached locally. Total download: \~500MB for default models.
 
@@ -419,7 +421,7 @@ Model weights are downloaded on first use from HuggingFace Hub and cached locall
 | Medium | HTML highlight utility |
 | Medium | CLI |
 | Medium | Batch scoring with progress reporting |
-| Low | Domain-adapted LM variant for historical/archival text (fine-tuned Qwen2.5-0.5B on 18thÃ¢â‚¬â€œ19th century corpora) |
+| Low | Domain-adapted LM variant for historical/archival text (fine-tuned Qwen2.5-0.5B on 18th–19th century corpora) |
 | Low | Multilingual embedder as default for non-English collections |
 | Low | Integration examples for Nanonets-OCR2, Chandra, Tesseract, Transkribus |
 

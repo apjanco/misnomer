@@ -2,6 +2,12 @@
 
 **Model:** `Qwen/Qwen2.5-0.5B` (text-only), the library's default `LMScorer`.
 **Data:** `evaluation/full_eval_results.jsonl` (~141k VLM-OCR pages, 8 systems).
+
+> **Status (2026-12-11):** that file was removed from the tree (it embedded
+> IAM ground truth and was already quarantined as an unreliable composite; see
+> `evaluation/README_DATA.md`, "Removed files"). The numbers below are kept as
+> a historical record and cannot be rerun from the current tree; the
+> reproducible evaluation is `./reproduce.sh`.
 **Procedure:** word-aligned every errorful page with the library's own aligner,
 extracted single-word `SUBSTITUTION`s where both gold and predicted are
 alphabetic tokens, and scored the surprisal contrast
@@ -46,7 +52,7 @@ the plausible-misread tail above.
 **Consequence:** a rigorous precision/recall number for override detection
 requires a *labeled* override set at word-pair granularity, which the eval does
 not contain. The natural way to produce those labels is the LLM-reader tier
-(`scripts/false_negatives/`), which adjudicates whether a swap changed meaning —
+(`archive/scripts/false_negatives/`), which adjudicates whether a swap changed meaning —
 that is the recommended follow-on for turning this qualitative validation into a
 calibrated one.
 
