@@ -224,6 +224,8 @@ uv run mypy src
 ```
 
 `tests/test_v10_unchanged.py` compares against a v1.0 snapshot with a 1e-6
-relative tolerance. The snapshot was not generated on CUDA: on a CUDA GPU, LM
-perplexities differ from it by roughly 1e-5 relative and those 9 tests fail
-while the rest of the suite passes.
+relative tolerance. The test runs on CPU in float32, but its expected values
+come from a different CPU architecture: on x86_64 (same torch and transformers
+versions as the snapshot), raw LM perplexities differ from it by roughly
+1e-5 to 7e-5 relative, so 9 tests fail while every other field, and the rest
+of the suite, matches.
