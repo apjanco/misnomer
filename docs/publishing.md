@@ -29,7 +29,7 @@ TestPyPI is a separate sandbox index with its own account
 ```bash
 rm -rf dist && uv build
 # create an API token at https://test.pypi.org/manage/account/token/
-uv publish --publish-url https://test.upload.pypi.org/legacy/ --token <testpypi-token>
+uv publish --publish-url https://test.pypi.org/legacy/ --token <testpypi-token>
 
 # install it in a throwaway environment; dependencies come from real PyPI
 uv run --isolated --no-project \
