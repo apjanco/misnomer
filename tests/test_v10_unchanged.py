@@ -18,11 +18,28 @@ from misnomer.config import ScorerConfig
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
+# Raw LM perplexity is exp(mean NLL), so float32 noise in the NLL from a
+# different CPU architecture / BLAS (x86_64 vs arm64: different reduction
+# order, same torch + transformers) surfaces as ~1e-5..7e-5 *relative* error
+# in perplexity. Compare it in log space, the scale v1.0 actually consumes
+# (log(ppl) / log(1e6)): 1e-3 in log(ppl) moves that leg by < 1e-4, while any
+# real behaviour change (wrong token, context, or model) moves log(ppl) by
+# orders of magnitude more. Observed cross-platform drift: <= 7e-5.
+LOG_SCALE_KEYS = {"perplexity"}
+LOG_ABS_TOL = 1e-3
+
 
 def _assert_close(got, want, path="$"):
     """Recursive equality; floats compared with tolerance (snapshot stores 6dp,
-    so worst-case storage error is 5e-7 — never round-then-compare)."""
+    so worst-case storage error is 5e-7 — never round-then-compare).
+    Keys in LOG_SCALE_KEYS are compared as log(value) with LOG_ABS_TOL."""
     if isinstance(want, float) and isinstance(got, (int, float)):
+        if path.rsplit(".", 1)[-1] in LOG_SCALE_KEYS:
+            assert got > 0 and want > 0, f"{path}: non-positive {got!r} / {want!r}"
+            assert math.isclose(math.log(got), math.log(want), rel_tol=0, abs_tol=LOG_ABS_TOL), (
+                f"{path}: log {math.log(got)!r} != {math.log(want)!r} ({got!r} vs {want!r})"
+            )
+            return
         assert math.isclose(got, want, rel_tol=1e-6, abs_tol=1e-5), (
             f"{path}: {got!r} != {want!r}"
         )
