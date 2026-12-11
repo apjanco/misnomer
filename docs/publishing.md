@@ -8,10 +8,10 @@ both include `src/misnomer/data/`.
 
 ## Before the first release
 
-1. **Pick a license** and add it in two places: a `LICENSE` file at the repo
-   root, and `license = "<SPDX id>"` plus `license-files = ["LICENSE"]` under
-   `[project]` in `pyproject.toml`. PyPI and most users treat a package with
-   no license as all rights reserved.
+1. **License (done).** The code is Apache-2.0: `LICENSE` and `NOTICE` at the
+   repo root, and `license = "Apache-2.0"` plus `license-files` in
+   `pyproject.toml`, so both files ship in the sdist and wheel. Keep `NOTICE`
+   current if you bundle more third-party data.
 2. **Check the metadata** in `pyproject.toml`: `version`, `description`,
    `authors`, `requires-python`, and `[project.urls]`. Consider adding
    `classifiers` and `keywords` for search.

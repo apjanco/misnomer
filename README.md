@@ -227,3 +227,12 @@ uv run mypy src
 match to 1e-6, except raw LM `perplexity`, which is compared as `log(ppl)` to
 1e-3 so that float32 differences between CPU architectures (~1e-5 relative,
 observed x86_64 vs the snapshot machine) don't fail the suite.
+
+## License
+
+The misnomer code is licensed under the [Apache License 2.0](LICENSE).
+`src/misnomer/data/confusables.txt` is Unicode data used under the Unicode
+License v3; see [NOTICE](NOTICE). The evaluation data in `evaluation/` and
+`outputs/` is **not** covered by the Apache License: it contains IAM
+ground-truth text under its own terms. See
+[evaluation/README_DATA.md](evaluation/README_DATA.md#license).

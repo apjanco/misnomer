@@ -4,6 +4,22 @@ Audited 2026-07-17 on branch `delta-v1.1`. Nothing in this directory is
 modified by the rescoring pipeline; all derived outputs go to
 `evaluation/derived/` (gitignored, regenerable).
 
+## License
+
+The Apache-2.0 license of the misnomer code does **not** cover this data.
+
+- **Ground truth** (`ground_truth` field in every file, and the ground-truth
+  words in `outputs/` and `evaluation/derived/`): IAM Handwriting Database
+  transcriptions, obtained via the Hugging Face dataset
+  [`Teklia/IAM-line`](https://huggingface.co/datasets/Teklia/IAM-line). They
+  remain under the IAM database's terms and that dataset's license; consult
+  both before reuse or redistribution.
+- **Model transcriptions** (`predicted_text`) were produced by the systems
+  named in each file name and are subject to those providers' terms of use.
+- **Scores, tables, and annotations** produced by misnomer and the analysis
+  scripts: TODO(author) — state a license (e.g. CC-BY-4.0) once the IAM
+  redistribution terms are confirmed.
+
 ## Source of truth: the seven per-model files
 
 `<model>_results.jsonl`, one JSON object per IAM line. After deduplication
