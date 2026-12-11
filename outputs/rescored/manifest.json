@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-12-11T10:11:12-0500",
-  "git_commit": "unknown",
+  "started_at": "2026-12-11T10:48:34-0500",
+  "git_commit": "fa02bbff9dd5d7250da6ca1996346a3a5362fe30",
   "config": {
     "scorer_version": "1.1",
     "lm_model": "Qwen/Qwen2.5-0.5B",
@@ -55,70 +55,70 @@
       "unique_rows": 10373,
       "duplicated_indices": 0,
       "empty_predictions": 0,
-      "sha256": "e13badddf5ac3eec92ee721ff11c73c9020b097cddeb45428660fa9b8a8ffc9d"
+      "sha256": "c09ebd2a00c898f6ea82a8ba0c9b8966847f316ea9980a8ce693acf79a414247"
     },
     "chandra": {
       "raw_rows": 10373,
       "unique_rows": 10373,
       "duplicated_indices": 0,
       "empty_predictions": 0,
-      "sha256": "97459c58cb512f54018f5255df05e68c4e77eac7de50b234ee891314ec88a9b5"
+      "sha256": "5383b2d79e6747601a3f6b7602cdabbe73388d3fb8389163eb78df78264df6fb"
     },
     "chatgpt-gpt4o": {
       "raw_rows": 10373,
       "unique_rows": 10373,
       "duplicated_indices": 0,
       "empty_predictions": 1,
-      "sha256": "31f52123bc39a0299c41eb2986333b37eb2db944793f977231ecadb694030521"
+      "sha256": "59f3d3101f76625f610059865de7e8b68e7d3ebf4255c7943b0e614b023cf1e6"
     },
     "chatgpt5": {
       "raw_rows": 10411,
       "unique_rows": 10373,
       "duplicated_indices": 38,
       "empty_predictions": 2285,
-      "sha256": "ce297f3b555107e23684ad933f90834947761dde93736d9afda72bfd81b131de"
+      "sha256": "971703bdc055ad373cbad58b5d92ce7d8bbdaaf746bd919b4a004b2c8b5acb2a"
     },
     "claude-vision": {
       "raw_rows": 10373,
       "unique_rows": 10373,
       "duplicated_indices": 0,
       "empty_predictions": 9,
-      "sha256": "420e038a991098e88733973a886b7cfb74ca54483dcf32aad9fafc0cdbced27c"
+      "sha256": "0959a2f414ddc59cb51242ab046136ba65d616ad7abca2b1237c620ec6b08896"
     },
     "gemini-portkey": {
       "raw_rows": 10458,
       "unique_rows": 10373,
       "duplicated_indices": 85,
       "empty_predictions": 1,
-      "sha256": "d6b26133287d50a40a9218b016a26aa8c384352782b9242f93803fecbae7b415"
+      "sha256": "b64a4bd205706701a57e9ceda9bd1218865c6dedf87be144a18bdbde355669d6"
     },
     "tesseract": {
       "raw_rows": 10373,
       "unique_rows": 10373,
       "duplicated_indices": 0,
       "empty_predictions": 913,
-      "sha256": "2267df89b56ee3237ec3399268ab582e6d4c0c5310b8147f17709fd7652741ba"
+      "sha256": "53d3ad7f820144d805460cf985f7ebb5514850967f21755616c92cce788c978f"
     },
     "kraken-mccatmus": {
       "raw_rows": 10373,
       "unique_rows": 10373,
       "duplicated_indices": 0,
       "empty_predictions": 1,
-      "sha256": "4b15b5a7339e68fd10e3913285aac60be9a53d21d9f68b20c68b67ba75fc35fd"
+      "sha256": "53f3d87c58f15c51f7580f6dc1af29be47f3a604ec5c70c6a1bbe0922aaea830"
     },
     "pylaia-iam": {
       "raw_rows": 10373,
       "unique_rows": 10373,
       "duplicated_indices": 0,
       "empty_predictions": 0,
-      "sha256": "4ce720e15dac58b924662b872406d205f8dc834144d86039c62bdda217ca2626"
+      "sha256": "953f26bf426bf7d87341a4f5d3e57cc4c2f030ed14f5e4a3baba34ee7b3f22fb"
     },
     "pylaia-iam-lm": {
       "raw_rows": 10373,
       "unique_rows": 10373,
       "duplicated_indices": 0,
       "empty_predictions": 0,
-      "sha256": "ba447d760ca0b47d57e20976263ee1d2abbf5eaed28626ac987c17877dd0c853"
+      "sha256": "8366d73b3d22fc6c632299337ff8cf12e2c6f8665b0d73fb41f079f3bd2c8d03"
     }
   },
   "models": {
@@ -136,8 +136,8 @@
         "homoglyph_count": 0,
         "segmentation_count": 2
       },
-      "seconds": 5.1,
-      "lines_per_second": 20.35
+      "seconds": 2.9,
+      "lines_per_second": 36.05
     },
     "chandra": {
       "n_scored": 104,
@@ -153,8 +153,8 @@
         "homoglyph_count": 0,
         "segmentation_count": 2
       },
-      "seconds": 4.3,
-      "lines_per_second": 24.04
+      "seconds": 2.4,
+      "lines_per_second": 43.77
     },
     "chatgpt-gpt4o": {
       "n_scored": 104,
@@ -170,8 +170,8 @@
         "homoglyph_count": 0,
         "segmentation_count": 1
       },
-      "seconds": 4.7,
-      "lines_per_second": 21.94
+      "seconds": 2.3,
+      "lines_per_second": 45.17
     },
     "chatgpt5": {
       "n_scored": 104,
@@ -187,8 +187,8 @@
         "homoglyph_count": 0,
         "segmentation_count": 2
       },
-      "seconds": 3.7,
-      "lines_per_second": 27.77
+      "seconds": 1.8,
+      "lines_per_second": 58.8
     },
     "claude-vision": {
       "n_scored": 104,
@@ -204,8 +204,8 @@
         "homoglyph_count": 0,
         "segmentation_count": 2
       },
-      "seconds": 4.4,
-      "lines_per_second": 23.85
+      "seconds": 2.1,
+      "lines_per_second": 49.48
     },
     "gemini-portkey": {
       "n_scored": 104,
@@ -221,8 +221,8 @@
         "homoglyph_count": 0,
         "segmentation_count": 1
       },
-      "seconds": 4.5,
-      "lines_per_second": 23.0
+      "seconds": 2.4,
+      "lines_per_second": 43.72
     },
     "tesseract": {
       "n_scored": 104,
@@ -238,8 +238,8 @@
         "homoglyph_count": 1,
         "segmentation_count": 24
       },
-      "seconds": 16.5,
-      "lines_per_second": 6.31
+      "seconds": 8.1,
+      "lines_per_second": 12.79
     },
     "kraken-mccatmus": {
       "n_scored": 104,
@@ -255,8 +255,8 @@
         "homoglyph_count": 3,
         "segmentation_count": 32
       },
-      "seconds": 17.6,
-      "lines_per_second": 5.92
+      "seconds": 8.3,
+      "lines_per_second": 12.48
     },
     "pylaia-iam": {
       "n_scored": 104,
@@ -272,8 +272,8 @@
         "homoglyph_count": 0,
         "segmentation_count": 5
       },
-      "seconds": 6.3,
-      "lines_per_second": 16.54
+      "seconds": 3.2,
+      "lines_per_second": 32.27
     },
     "pylaia-iam-lm": {
       "n_scored": 104,
@@ -289,9 +289,20 @@
         "homoglyph_count": 0,
         "segmentation_count": 4
       },
-      "seconds": 6.2,
-      "lines_per_second": 16.9
+      "seconds": 3.0,
+      "lines_per_second": 34.24
     }
   },
-  "finished_at": "2026-12-11T10:12:26-0500"
+  "ground_truth": {
+    "repo_id": "Teklia/IAM-line",
+    "revision": "fbdad97500ce54635c0d1ba306bf535cb40656cf",
+    "splits": [
+      "train",
+      "validation",
+      "test"
+    ],
+    "n_lines": 10373,
+    "text_sha256": "906cd47e36c654e936de63404b6e89595af951b62d1f926313aa6f13ec678451"
+  },
+  "finished_at": "2026-12-11T10:49:11-0500"
 }

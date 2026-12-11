@@ -14,7 +14,8 @@ This product bundles third-party data:
     registered trademarks of Unicode, Inc. in the U.S. and other countries.
 
 Text from the IAM Handwriting Database (non-commercial research use only)
-appears in evaluation/, outputs/, tests/test_data*.jsonl,
+is not redistributed as such, but it appears in the model predictions in
+evaluation/, in outputs/, in tests/test_data*.jsonl,
 scripts/false_positives/high_semantic_errors.csv, the notebooks, and as
 quoted example lines in some tests and source comments. That text is not
 covered by the Apache License; see the "License" section of

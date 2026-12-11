@@ -25,6 +25,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from iam_ground_truth import load_iam_ground_truth  # evaluation/ (script dir)
+
 EVAL_DIR = Path(__file__).parent
 
 SIEVE = {"SEMANTIC", "OBVIOUS"}
@@ -78,11 +80,12 @@ class SystemData:
 
 def _raw_meta(raw: str):
     """index -> (gt token list, predicted text, split)."""
+    iam_gt = load_iam_ground_truth()
     meta = {}
     for line in open(EVAL_DIR / f"{raw}_results.jsonl", encoding="utf-8"):
         r = json.loads(line)
         i = int(r.get("index", r.get("image_idx", r.get("image_path"))))
-        meta[i] = ((r.get("ground_truth") or "").split(),
+        meta[i] = (iam_gt[i].split(),
                    r.get("predicted_text") or "", r.get("split"))
     return meta
 

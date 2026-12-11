@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from analysis import SIEVE, SYSTEMS, _collect_convergence, _raw_meta, load_system  # noqa: E402
+from iam_ground_truth import load_iam_ground_truth  # noqa: E402
 
 from misnomer.aligner import tokenize_words  # noqa: E402
 from misnomer.config import ScorerConfig  # noqa: E402
@@ -39,13 +40,7 @@ def main() -> int:
         if not (base / f"{raw}_rescored.jsonl").exists():
             continue
         if raw not in gt_lines:
-            import json
-            d = {}
-            for line in open(Path(__file__).parent / f"{raw}_results.jsonl", encoding="utf-8"):
-                r = json.loads(line)
-                i = int(r.get("index", r.get("image_idx", r.get("image_path"))))
-                d[i] = r.get("ground_truth") or ""
-            gt_lines[raw] = d
+            gt_lines[raw] = dict(enumerate(load_iam_ground_truth()))
         data = load_system(name, base, gt_suspect)
         plus = total = 0
         for ln in data.lines:

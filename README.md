@@ -174,10 +174,13 @@ workflow described in [`codecheck.yml`](codecheck.yml).
 
 **Requirements**
 
-- [uv](https://docs.astral.sh/uv/) (pins Python 3.11 and every dependency via `uv.lock`)
+- [uv](https://docs.astral.sh/uv/) 0.9 or newer (pins Python 3.11 and every dependency via `uv.lock`)
 - [git-lfs](https://git-lfs.com/): the transcription files in `evaluation/` are stored in LFS
-- Internet access on the first run: the scorer downloads `Qwen/Qwen2.5-0.5B` and
-  `sentence-transformers/all-MiniLM-L6-v2` from the Hugging Face Hub (~1.1 GB)
+- Internet access on the first run. From the Hugging Face Hub, the scorer
+  downloads `Qwen/Qwen2.5-0.5B` and `sentence-transformers/all-MiniLM-L6-v2`
+  (~1.1 GB), and the IAM ground truth is fetched from
+  [Teklia/IAM-line](https://huggingface.co/datasets/Teklia/IAM-line) at a pinned
+  revision (~254 MB, line images included)
 - No GPU needed. A CUDA or Apple-silicon (MPS) device is used automatically if present.
 
 **Steps**
@@ -185,7 +188,7 @@ workflow described in [`codecheck.yml`](codecheck.yml).
 ```bash
 git clone https://github.com/apjanco/misnomer.git
 cd misnomer
-git lfs install && git lfs pull   # fetch evaluation/*.jsonl (~85 MB)
+git lfs install && git lfs pull   # fetch evaluation/*.jsonl (~80 MB)
 ./reproduce.sh                    # smoke run: every 100th line, ~2 min on a GPU
 FULL=1 ./reproduce.sh             # optional full run: ~1-1.5 h on Apple silicon, longer on CPU
 ```
@@ -207,7 +210,10 @@ hardware are byte-identical (`manifest.json` timestamps aside); on different
 hardware, Δ values can differ in late decimal places.
 
 **What is and isn't regenerated.** The transcriptions in
-`evaluation/<system>_results.jsonl` are *inputs*. The VLM outputs (GPT-4o,
+`evaluation/<system>_results.jsonl` are *inputs*. They hold predictions only:
+the IAM ground truth is not redistributed here, and
+`evaluation/iam_ground_truth.py` joins it in by row index at run time,
+checking a pinned revision and a SHA-256 of the text. The VLM outputs (GPT-4o,
 GPT-5, Claude, Gemini) came from paid APIs and are not rerun. Their
 provenance, deduplication rule, and known data quirks are documented in
 [`evaluation/README_DATA.md`](evaluation/README_DATA.md).
