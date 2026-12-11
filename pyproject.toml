@@ -3,6 +3,8 @@ name = "misnomer"
 version = "0.1.0"
 description = "Semantic error measurement for OCR/HTR output"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 authors = [
     { name = "apjanco", email = "apjanco@gmail.com" }
 ]
@@ -14,6 +16,11 @@ dependencies = [
     "rapidfuzz>=3.14.5",
     "typer>=0.24.1",
 ]
+
+[project.urls]
+Homepage = "https://github.com/apjanco/misnomer"
+Repository = "https://github.com/apjanco/misnomer"
+Issues = "https://github.com/apjanco/misnomer/issues"
 
 [project.scripts]
 misnomer = "misnomer.cli:app"
@@ -41,5 +48,8 @@ dev = [
     "pytest>=9.0.3",
     "pytest-cov>=7.1.0",
     "ruff>=0.15.11",
+]
+eval = [
+    "pyarrow>=21",
 ]
 

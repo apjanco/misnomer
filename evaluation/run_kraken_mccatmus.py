@@ -9,8 +9,18 @@ kraken's blla neural segmenter is not usable at this scale on this machine
 
 Output: Andy-schema JSONL (index, ground_truth, predicted_text, cer, wer,
 inference_time, error, run_date) — plugs into evaluation/rescore_iam.py.
+
+NOT part of the CODECHECK workflow: its output is committed as an input
+(evaluation/kraken-mccatmus_results.jsonl). To regenerate it you need kraken
+7.0.2 (not a misnomer dependency), the McCATMuS model from
+Zenodo 10.5281/zenodo.13788177, and a directory of Teklia/IAM-line images
+exported as <index>.png plus gt.json ({"<index>": "<ground truth>"}):
+
+    python evaluation/run_kraken_mccatmus.py \
+        --model McCATMuS_nfd_nofix_V1.mlmodel --lines-dir iam_all_lines
 """
 
+import argparse
 import json, time, unicodedata
 from pathlib import Path
 from PIL import Image
@@ -19,9 +29,18 @@ from kraken import rpred
 from kraken.containers import Segmentation, BaselineLine
 import rapidfuzz.distance.Levenshtein as Lev
 
-MODEL = "/Users/wouter/Library/Application Support/htrmopo/78d7d26e-50b3-55f8-b839-c7a882ea2053/McCATMuS_nfd_nofix_V1.mlmodel"
-SRC = Path("/private/tmp/claude-501/-Users-wouter-gitrepos-not-flawless/3055962f-aa6b-4a0e-acd2-b326608d209b/scratchpad/iam_all_lines")
-OUT = Path("/Users/wouter/gitrepos/misnomer/evaluation/kraken-mccatmus_results.jsonl")
+_parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+_parser.add_argument("--model", required=True,
+                     help="path to McCATMuS_nfd_nofix_V1.mlmodel")
+_parser.add_argument("--lines-dir", required=True,
+                     help="directory with <index>.png line images and gt.json")
+_parser.add_argument("--out", default=str(Path(__file__).parent / "kraken-mccatmus_results.jsonl"),
+                     help="output JSONL (default: alongside this script)")
+_args = _parser.parse_args()
+
+MODEL = _args.model
+SRC = Path(_args.lines_dir)
+OUT = Path(_args.out)
 M = 24
 
 net = models.load_any(MODEL)

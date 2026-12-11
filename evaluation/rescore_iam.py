@@ -1,9 +1,11 @@
 """Rescore the per-model IAM evaluation files under misnomer v1.1 (strict).
 
-Reads the seven per-model ``evaluation/*_results.jsonl`` files (the source of
-truth — ``full_eval_results.jsonl`` is quarantined, see README_DATA.md),
-dedupes deterministically, and rescores every (predicted, ground_truth) pair
-with the v1.1 gate classifier and Δ. Never modifies the input files.
+Reads the per-system ``evaluation/*_results.jsonl`` files (predictions only),
+joins them by row index to the IAM ground truth fetched from a pinned
+Hugging Face revision (``iam_ground_truth.py``; the IAM text is not
+redistributed here, see README_DATA.md), dedupes deterministically, and
+rescores every (predicted, ground_truth) pair with the v1.1 gate classifier
+and Δ. Never modifies the input files.
 
 Dedupe policy — last-write-wins by index. This is evidence-backed, not
 assumed: every duplicated index in the raw files (38 in chatgpt5, 85 in
@@ -13,8 +15,10 @@ Zero cases exist in the other direction.
 
 Index key differs per file (Andy's incremental development): ``index``,
 ``image_idx``, or ``image_path`` (the latter holds the integer index despite
-its name). All resolve to 0..10372, complete, with byte-identical
-ground_truth across all seven models (verified 2026-07-17).
+its name). All resolve to 0..10372, complete. The ground_truth the files
+originally carried was byte-identical across all models and to the pinned
+Teklia/IAM-line revision (verified 2026-12-11) before it was stripped; files
+that still carry it are checked against the fetched text.
 
 Rows whose prediction is empty or a refusal are still scored (they
 short-circuit to ``is_refusal`` reports) and counted as coverage failures;
@@ -27,7 +31,7 @@ Outputs (per run directory; deterministic, no timestamps outside the manifest):
   <out>/manifest.json            config, versions, hashes, dedupe stats, timing
 
 Uses the scorer's internal seam (_score_with_models) so the auditor LM,
-embedder, and dictionary load once for all seven models.
+embedder, and dictionary load once for all systems.
 
 Example (smoke test — every 100th line, ~104 lines/model):
   uv run python evaluation/rescore_iam.py --out evaluation/derived/smoke_v11 \
@@ -56,6 +60,8 @@ from misnomer.models.lm import LMScorer
 from misnomer.scorer import _build_dictionary, _enforce_strict, _score_with_models
 from misnomer.traditions import resolve_tradition
 from misnomer.unicode_ops import unicode_versions
+
+from iam_ground_truth import load_iam_ground_truth, provenance  # evaluation/ (script dir)
 
 EVAL_DIR = Path(__file__).parent
 N_LINES = 10373  # IAM lines; every input file must dedupe to exactly this
@@ -182,6 +188,9 @@ def main() -> int:
     parser.add_argument("--dtype", default="float32",
                         choices=["float32", "float16", "bfloat16"])
     parser.add_argument("--progress-every", type=int, default=200)
+    parser.add_argument("--allow-download", action="store_true",
+                        help="fetch the pinned scorer models from the Hugging Face Hub "
+                             "if they are not cached (default: cache only)")
     args = parser.parse_args()
 
     model_names = list(MODELS) if args.models == "all" else args.models.split(",")
@@ -197,6 +206,7 @@ def main() -> int:
         strict=True,
         device=args.device,
         torch_dtype=args.dtype,
+        allow_download=args.allow_download,
     )
     print(f"loading auditor LM + embedder + dictionary (device={args.device}, "
           f"dtype={args.dtype}) ...", flush=True)
@@ -231,19 +241,23 @@ def main() -> int:
         "models": {},
     }
 
+    iam_gt = load_iam_ground_truth()
+    manifest["ground_truth"] = provenance()
+
     sub_rows: list[dict] = []
-    reference_gt: dict[int, str] | None = None
 
     for model in model_names:
         path = EVAL_DIR / MODELS[model]
         rows, stats = load_deduped(path)
         manifest["inputs"][model] = stats
 
-        gt_map = {i: rows[i].get("ground_truth") or "" for i in indices}
-        if reference_gt is None:
-            reference_gt = gt_map
-        elif gt_map != reference_gt:
-            raise ValueError(f"{model}: ground_truth differs from previous models")
+        # Older copies of the input files still embed ground_truth: it must
+        # match the fetched IAM text exactly, or rows would be misjoined.
+        stale = [i for i in indices
+                 if "ground_truth" in rows[i] and rows[i]["ground_truth"] != iam_gt[i]]
+        if stale:
+            raise ValueError(f"{model}: embedded ground_truth differs from "
+                             f"Teklia/IAM-line at indices {stale[:10]}")
 
         out_path = out_dir / f"{model}_rescored.jsonl"
         t0 = time.monotonic()
@@ -256,7 +270,7 @@ def main() -> int:
                 rec = rows[i]
                 report = _score_with_models(
                     rec.get("predicted_text") or "",
-                    rec.get("ground_truth") or "",
+                    iam_gt[i],
                     lm, embedder, cfg,
                     metadata={"index": i, "model": model},
                     dictionary=dictionary,
@@ -292,7 +306,7 @@ def main() -> int:
                     # evidence for analysis-time filtering of degenerate outputs
                     # (reasoning leaks, repetition loops) — no rule baked in here
                     "pred_len": len((rec.get("predicted_text") or "").strip()),
-                    "gt_len": len((rec.get("ground_truth") or "").strip()),
+                    "gt_len": len(iam_gt[i].strip()),
                     "insertion_ratio": report.insertion_ratio,
                     "wer": report.wer,
                     "cer": report.cer,

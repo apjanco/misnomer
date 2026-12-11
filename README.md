@@ -12,21 +12,26 @@ Vision-Language Models used for OCR and HTR tend to substitute semantically plau
 
 ## Installation
 
+misnomer is not on PyPI yet (see [docs/publishing.md](docs/publishing.md)).
+Install it from GitHub:
+
 ```bash
-pip install misnomer
+pip install "misnomer @ git+https://github.com/apjanco/misnomer.git"
 ```
 
 To enable the transformer-backed perplexity scorer and sentence-transformer embedder:
 
 ```bash
-pip install misnomer[model]
+pip install "misnomer[model] @ git+https://github.com/apjanco/misnomer.git"
 ```
 
 For multilingual collections:
 
 ```bash
-pip install misnomer[model,multilingual]
+pip install "misnomer[model,multilingual] @ git+https://github.com/apjanco/misnomer.git"
 ```
+
+Once it is published, these become `pip install misnomer`, `pip install "misnomer[model]"`, and so on.
 
 ## Quick start
 
@@ -160,11 +165,81 @@ report = misnomer.score(
 )
 ```
 
+## Reproducing the evaluation
+
+The IAM evaluation (ten OCR/HTR systems over the 10,373 lines of
+[Teklia/IAM-line](https://huggingface.co/datasets/Teklia/IAM-line)) can be
+regenerated from the committed transcriptions with one script. This is the
+workflow described in [`codecheck.yml`](codecheck.yml).
+
+**Requirements**
+
+- [uv](https://docs.astral.sh/uv/) 0.9 or newer (pins Python 3.11 and every dependency via `uv.lock`)
+- [git-lfs](https://git-lfs.com/): the transcription files in `evaluation/` are stored in LFS
+- Internet access on the first run. From the Hugging Face Hub, the scorer
+  downloads `Qwen/Qwen2.5-0.5B` and `sentence-transformers/all-MiniLM-L6-v2`
+  (~1.1 GB), and the IAM ground truth is fetched from
+  [Teklia/IAM-line](https://huggingface.co/datasets/Teklia/IAM-line) at a pinned
+  revision (~254 MB, line images included)
+- No GPU needed. A CUDA or Apple-silicon (MPS) device is used automatically if present.
+
+**Steps**
+
+```bash
+git clone https://github.com/apjanco/misnomer.git
+cd misnomer
+git lfs install && git lfs pull   # fetch evaluation/*.jsonl (~80 MB)
+./reproduce.sh                    # smoke run: every 100th line, ~2 min on a GPU
+FULL=1 ./reproduce.sh             # optional full run: ~1-1.5 h on Apple silicon, longer on CPU
+```
+
+`reproduce.sh` runs two stages:
+
+1. `evaluation/rescore_iam.py` scores every system's transcriptions with
+   misnomer v1.1 (strict, float32) and writes `outputs/rescored/`: one
+   `<system>_rescored.jsonl` per system, `substitutions.csv`, and a
+   `manifest.json` with the config, package versions, input file hashes, and timings.
+2. `evaluation/analysis.py` computes the tables from those files and writes
+   `outputs/summary_table.txt` and `outputs/sensitivity_tables.txt`.
+
+The full run writes to `outputs/full/` instead. The committed
+`outputs/summary_table.txt`, `outputs/sensitivity_tables.txt`, and
+`outputs/rescored/{substitutions.csv,manifest.json}` are a reference smoke run
+(generated on a CUDA GPU, float32) to compare against. Reruns on the same
+hardware are byte-identical (`manifest.json` timestamps aside); on different
+hardware, Δ values can differ in late decimal places.
+
+**What is and isn't regenerated.** The transcriptions in
+`evaluation/<system>_results.jsonl` are *inputs*. They hold predictions only:
+the IAM ground truth is not redistributed here, and
+`evaluation/iam_ground_truth.py` joins it in by row index at run time,
+checking a pinned revision and a SHA-256 of the text. The VLM outputs (GPT-4o,
+GPT-5, Claude, Gemini) came from paid APIs and are not rerun. Their
+provenance, deduplication rule, and known data quirks are documented in
+[`evaluation/README_DATA.md`](evaluation/README_DATA.md).
+`evaluation/run_kraken_mccatmus.py` regenerates the kraken baseline but needs
+kraken and the IAM line images, so it is outside the check (see its docstring).
+
 ## Development
 
 ```bash
-uv sync --group dev
-uv run pytest -q
+uv sync --all-extras --group dev   # extras are required: many tests use the real models
+uv run pytest -q                   # first run downloads the scorer models (needs internet)
 uv run ruff check src tests
 uv run mypy src
 ```
+
+`tests/test_v10_unchanged.py` replays a frozen v1.0 snapshot. Floats must
+match to 1e-6, except raw LM `perplexity`, which is compared as `log(ppl)` to
+1e-3 so that float32 differences between CPU architectures (~1e-5 relative,
+observed x86_64 vs the snapshot machine) don't fail the suite.
+
+## License
+
+The misnomer code is licensed under the [Apache License 2.0](LICENSE).
+`src/misnomer/data/confusables.txt` is Unicode data used under the Unicode
+License v3; see [NOTICE](NOTICE). The evaluation data in `evaluation/` and
+`outputs/`, and some test fixtures, are **not** covered by the Apache License:
+they contain text from the IAM Handwriting Database, which may be used for
+non-commercial research only. See
+[evaluation/README_DATA.md](evaluation/README_DATA.md#license).

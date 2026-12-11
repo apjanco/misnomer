@@ -12,3 +12,9 @@ wheels/
 # Derived evaluation outputs (regenerable via evaluation/rescore_iam.py)
 evaluation/derived/
 .DS_Store
+
+# reproduce.sh outputs: commit only the reference smoke tables listed in
+# codecheck.yml (+ manifest.json); per-system rescored files and full runs
+# are regenerable
+outputs/rescored/*_rescored.jsonl
+outputs/full/

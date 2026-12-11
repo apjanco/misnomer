@@ -1,0 +1,24 @@
+---
+version: https://codecheck.org.uk/spec/config/1.0/
+
+paper:
+  title: "Not Flawless, but Good Enough: Vision-Language Models and the Invisible Errors of Machine Transcription"
+  authors:
+    - name: "Wouter Haverals"
+      ORCID: "0000-0002-5687-6787"
+    - name: "Andrew Janco"
+      ORCID: "0000-0002-8872-9474"
+  reference: "https://doi.org/10.63744/o8DwLMWnlzot"
+
+manifest:
+  - file: outputs/summary_table.txt
+    comment: "Main table: coverage, IER, IER+, smooth share, trap rate per system"
+  - file: outputs/sensitivity_tables.txt
+    comment: "Deadband sensitivity and entity-strata IER+ (screened)"
+  - file: outputs/rescored/substitutions.csv
+    comment: "Every scored substitution with class and surprisal contrast (delta)"
+
+codechecker:
+  - name: "TODO"
+    ORCID: "TODO"
+report: "TODO: Zenodo DOI of the CODECHECK certificate"
