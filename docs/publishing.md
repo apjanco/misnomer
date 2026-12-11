@@ -31,11 +31,19 @@ rm -rf dist && uv build
 # create an API token at https://test.pypi.org/manage/account/token/
 uv publish --publish-url https://test.pypi.org/legacy/ --token <testpypi-token>
 
-# install it in a throwaway environment; dependencies come from real PyPI
+# install it in a throwaway environment: real PyPI first, TestPyPI only for
+# packages PyPI lacks (i.e. misnomer, until it is published there)
 uv run --isolated --no-project \
-  --index https://test.pypi.org/simple/ --index-strategy unsafe-best-match \
+  --index https://pypi.org/simple/ --default-index https://test.pypi.org/simple/ \
   --with "misnomer[model]" -- misnomer version
 ```
+
+Don't list TestPyPI first or use `--index-strategy unsafe-best-match`: anyone can
+upload to TestPyPI, so it holds partial copies of popular packages (e.g. a
+scipy 1.17.1 without Linux/Python 3.11 wheels), and uv then tries to build
+them from source. Once misnomer is on real PyPI, the PyPI-first order above
+would pick the PyPI copy instead, so this test only checks a TestPyPI upload
+while the name is still unpublished on PyPI.
 
 ## Publish to PyPI
 
