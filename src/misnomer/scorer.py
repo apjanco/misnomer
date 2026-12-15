@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 from collections import Counter
 from pathlib import Path
 from rapidfuzz.distance import Levenshtein
@@ -73,8 +74,21 @@ def _score_with_models(
 
     profile = resolve_tradition(cfg) if cfg.gates_active else None
 
-    pre = preprocess(predicted)
+    pre = preprocess(predicted, reference=ground_truth)
     predicted = pre.text
+
+    # Canonically equivalent texts must score as identical: NFD and NFC
+    # spellings of the same word are the same text.
+    nfc_pred = unicodedata.normalize("NFC", predicted)
+    nfc_gt = unicodedata.normalize("NFC", ground_truth)
+    if (nfc_pred, nfc_gt) != (predicted, ground_truth):
+        predicted, ground_truth = nfc_pred, nfc_gt
+        pre.transformations.append("nfc_normalize")
+
+    # An empty response to an empty reference (a blank page read as blank)
+    # is correct, not a refusal: score it on the ordinary path.
+    if pre.is_refusal and not predicted.strip() and not ground_truth.strip():
+        pre.is_refusal = False
 
     if pre.is_refusal:
         refusal_cer = Levenshtein.distance(predicted, ground_truth) / max(1, len(ground_truth))

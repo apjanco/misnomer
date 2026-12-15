@@ -18,12 +18,12 @@ readings. This is OCR's own evaluation tradition (character-level anchoring
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
 from rapidfuzz.distance import Levenshtein
 
-_BOUNDARY_RE = re.compile(r"^\W+|\W+$")
+from misnomer.aligner import strip_word_boundary
+
 
 # A cross-boundary link needs at least this many identical characters to
 # count as evidence of joining/splitting (guards against coincidental
@@ -52,7 +52,7 @@ def _token_spans(text: str) -> list[_Span]:
     for raw in text.split():
         start = text.index(raw, pos)
         pos = start + len(raw)
-        stripped = _BOUNDARY_RE.sub("", raw)
+        stripped = strip_word_boundary(raw)
         if not stripped:
             continue
         inner = raw.index(stripped)

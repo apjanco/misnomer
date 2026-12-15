@@ -177,7 +177,7 @@ class SemanticErrorReport:
 
     document\_error\_type: str       \# "correct" | "partial" | "hallucinated" | "refusal"
 
-    is\_refusal: bool               \# True when predicted is empty or boilerplate only
+    is\_refusal: bool               \# True when predicted is a refusal, or empty while the ground truth is not
 
     metadata: dict                 \# optional, user-supplied
 
@@ -319,7 +319,7 @@ A derived categorical label summarising the document's failure mode:
 | `correct` | No semantic or obvious errors detected |
 | `partial` | At least one semantic or obvious substitution error |
 | `hallucinated` | `document_embedding_similarity < 0.25` AND `substitution_rate ≥ 0.5` |
-| `refusal` | `is_refusal=True` (empty or boilerplate-only output) |
+| `refusal` | `is_refusal=True` (a refusal, or empty output for a non-empty ground truth) |
 
 The `hallucinated` class captures documents where the predicted text is both semantically distant from the ground truth at document level *and* predominantly composed of wrong words — a pattern consistent with the VLM confabulating content rather than transcribing the source.
 
