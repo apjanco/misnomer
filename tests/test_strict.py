@@ -61,7 +61,7 @@ def test_strict_applies_to_refusal_path_too():
 
 def test_gates_version_activation():
     assert ScorerConfig(scorer_version="1.0").gates_active is False
-    assert ScorerConfig(scorer_version="1.1").gates_active is True
-    assert ScorerConfig(scorer_version="1.1-rc").gates_active is True
+    assert ScorerConfig(scorer_version="1.2").gates_active is True
+    assert ScorerConfig(scorer_version="1.2-rc").gates_active is True
     assert ScorerConfig(scorer_version="2.0").gates_active is True
     assert ScorerConfig(scorer_version="custom").gates_active is False

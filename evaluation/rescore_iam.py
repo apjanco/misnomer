@@ -1,10 +1,10 @@
-"""Rescore the per-model IAM evaluation files under misnomer v1.1 (strict).
+"""Rescore the per-model IAM evaluation files under misnomer scorer 1.2 (strict).
 
 Reads the per-system ``evaluation/*_results.jsonl`` files (predictions only),
 joins them by row index to the IAM ground truth fetched from a pinned
 Hugging Face revision (``iam_ground_truth.py``; the IAM text is not
 redistributed here, see README_DATA.md), dedupes deterministically, and
-rescores every (predicted, ground_truth) pair with the v1.1 gate classifier
+rescores every (predicted, ground_truth) pair with the scorer 1.2 gate classifier
 and Δ. Never modifies the input files.
 
 Dedupe policy — last-write-wins by index. This is evidence-backed, not
@@ -202,7 +202,7 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     cfg = ScorerConfig(
-        scorer_version="1.1",
+        scorer_version="1.2",
         strict=True,
         device=args.device,
         torch_dtype=args.dtype,

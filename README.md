@@ -30,7 +30,7 @@ pip install "misnomer[model,gates]"
 | Extra | Installs | Enables |
 |-------|----------|---------|
 | `model` | `torch`, `transformers`, `sentence-transformers` | The causal LM and sentence-transformer embedder (`full` mode) |
-| `gates` | `pyspellchecker` | The dictionary-backed GARBLE gate used by scorer v1.1 (the default). Without it the gate is switched off, and `strict=True` raises an error |
+| `gates` | `pyspellchecker` | The dictionary-backed GARBLE gate used by scorers 1.1 and later (the default). Without it the gate is switched off, and `strict=True` raises an error |
 | `multilingual` | `sentence-transformers` | Multilingual embedders for non-English collections |
 
 With uv: `uv add "misnomer[model,gates]"`.
@@ -148,7 +148,7 @@ misnomer highlight --report report.json --output highlighted.html
 misnomer version
 ```
 
-The CLI and the Python API use the same default scorer version (1.1). Pass
+The CLI and the Python API use the same default scorer version (1.2). Pass
 `--scorer-version 1.0` to reproduce scorer 1.0 results.
 
 ## How it works
@@ -226,7 +226,8 @@ Scorer versions pin both model identities exactly so scores are comparable acros
 | Version | LM | Embedder | Perplexity leg |
 |---------|----|----------|----------------|
 | `1.0` | `Qwen/Qwen2.5-0.5B` | `sentence-transformers/all-MiniLM-L6-v2` | absolute perplexity of gold word |
-| `1.1` | `Qwen/Qwen2.5-0.5B` | `sentence-transformers/all-MiniLM-L6-v2` | signed full-word surprisal contrast → `override_risk` (default); also enables strict mode, tradition profiles, character anchoring, and per-substitution `delta` |
+| `1.1` | `Qwen/Qwen2.5-0.5B` | `sentence-transformers/all-MiniLM-L6-v2` | signed full-word surprisal contrast → `override_risk`; also enables strict mode, tradition profiles, character anchoring, and per-substitution `delta`. **Retired in misnomer 0.1.4**; reproduce 1.1 scores with misnomer 0.1.3 |
+| `1.2` | `Qwen/Qwen2.5-0.5B` | `sentence-transformers/all-MiniLM-L6-v2` | as 1.1 (default), with corrected text preparation (no transcribed text removed as boilerplate, combining marks kept, NFC normalization) and corrected surprisals for words tokenized with a separate leading space, such as numerals |
 
 Specify a custom model for experimental use (disables the version guarantee):
 
@@ -273,7 +274,7 @@ FULL=1 ./reproduce.sh             # optional full run: ~1-1.5 h on Apple silicon
 `reproduce.sh` runs two stages:
 
 1. `evaluation/rescore_iam.py` scores every system's transcriptions with
-   misnomer v1.1 (strict, float32) and writes `outputs/rescored/`: one
+   misnomer scorer 1.2 (strict, float32) and writes `outputs/rescored/`: one
    `<system>_rescored.jsonl` per system, `substitutions.csv`, and a
    `manifest.json` with the config, package versions, input file hashes, and timings.
 2. `evaluation/analysis.py` computes the tables from those files and writes

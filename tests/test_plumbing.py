@@ -9,7 +9,7 @@ from misnomer import StrictModeError, score
 from misnomer.config import ScorerConfig
 
 
-CFG_11 = dict(scorer_version="1.1", strict=True)
+CFG_11 = dict(scorer_version="1.2", strict=True)
 
 MIXED_PRED = "The prieſts gaue the steed 1771 coins"
 MIXED_GT = "The priests gave the horse 1717 coins"
@@ -89,13 +89,13 @@ def test_v10_stays_inert():
 
 
 def test_strict_gates_require_dictionary():
-    cfg = ScorerConfig(scorer_version="1.1", strict=True, dictionary_lang="zz-nonexistent")
+    cfg = ScorerConfig(scorer_version="1.2", strict=True, dictionary_lang="zz-nonexistent")
     with pytest.raises(StrictModeError, match="dictionary"):
         score("a word", "a ward", config=cfg)
 
 
 def test_non_strict_broken_dictionary_degrades():
-    cfg = ScorerConfig(scorer_version="1.1", strict=False, dictionary_lang="zz-nonexistent")
+    cfg = ScorerConfig(scorer_version="1.2", strict=False, dictionary_lang="zz-nonexistent")
     r = score("The priefts read", "The priests read", config=cfg)
     # no dictionary -> no GARBLE on no evidence; falls through to similarity
     assert r.garble_count == 0

@@ -1,10 +1,18 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+def _version_tuple(version: str) -> tuple[int, ...]:
+    parts: list[int] = []
+    for piece in version.split("."):
+        digits = "".join(ch for ch in piece if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts) or (0,)
 
 
 class ScorerConfig(BaseModel):
-    scorer_version: str = "1.1"
+    scorer_version: str = "1.2"
     lm_model: str = "Qwen/Qwen2.5-0.5B"
     embedder_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     # --- v1.1 additions (behavior gated on scorer_version, see gates_active) ---
@@ -46,15 +54,27 @@ class ScorerConfig(BaseModel):
     model_revision: str | None = None
     use_multilingual_embedder: bool = False
 
+    @field_validator("scorer_version")
+    @classmethod
+    def _retired_versions(cls, value: str) -> str:
+        """Scorer 1.1 was retired in misnomer 0.1.4: corrections to text
+        preparation, tokenization and the surprisal contrast changed its
+        scores, which are now scorer 1.2. 1.1 scores are reproduced only by
+        the release that made them."""
+        parts = _version_tuple(value)
+        if parts[:2] == (1, 1) and not any(parts[2:]):
+            raise ValueError(
+                "scorer_version 1.1 was retired in misnomer 0.1.4; its corrected "
+                "successor is 1.2 (the default). To reproduce 1.1 scores, use "
+                "misnomer 0.1.3: pip install 'misnomer[model,gates]==0.1.3'"
+            )
+        return value
+
     def version_tuple(self) -> tuple[int, ...]:
         """Parse scorer_version into a comparable tuple; non-numeric parts
-        contribute their digits ("1.1-rc" -> (1, 1)), fully non-numeric
+        contribute their digits ("1.2-rc" -> (1, 2)), fully non-numeric
         versions ("custom") compare as (0,)."""
-        parts: list[int] = []
-        for piece in self.scorer_version.split("."):
-            digits = "".join(ch for ch in piece if ch.isdigit())
-            parts.append(int(digits) if digits else 0)
-        return tuple(parts) or (0,)
+        return _version_tuple(self.scorer_version)
 
     @property
     def gates_active(self) -> bool:

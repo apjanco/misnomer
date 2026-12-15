@@ -13,8 +13,14 @@ from misnomer.scorer import Scorer, _resolve_config, score, score_batch, score_j
 DEFAULT = ScorerConfig().scorer_version
 
 
-def test_config_default_is_1_1() -> None:
-    assert DEFAULT == "1.1"
+def test_config_default_is_1_2() -> None:
+    assert DEFAULT == "1.2"
+
+
+@pytest.mark.parametrize("version", ["1.1", "1.1.0"])
+def test_scorer_1_1_is_retired(version: str) -> None:
+    with pytest.raises(ValueError, match="0.1.3"):
+        ScorerConfig(scorer_version=version)
 
 
 def test_resolve_config_defaults() -> None:
@@ -27,7 +33,7 @@ def test_resolve_config_defaults() -> None:
 
 def test_resolve_config_rejects_contradiction() -> None:
     with pytest.raises(ValueError, match="contradicts"):
-        _resolve_config(ScorerConfig(scorer_version="1.0"), "1.1")
+        _resolve_config(ScorerConfig(scorer_version="1.0"), "1.2")
 
 
 def test_api_entry_points_default_to_config_version(tmp_path) -> None:

@@ -72,9 +72,9 @@ def test_first_token_surprisal_on_cuda() -> None:
 
 def test_score_cache_ignores_later_config_mutation() -> None:
     misnomer.clear_model_cache()
-    cfg = ScorerConfig(scorer_version="1.1")
+    cfg = ScorerConfig(scorer_version="1.2")
     misnomer.score("a b", "a c", config=cfg)
     cfg.scorer_version = "1.0"  # mutate after use
     misnomer.score("a b", "a c", config=cfg)
-    report = misnomer.score("a b", "a c", config=ScorerConfig(scorer_version="1.1"))
-    assert report.scorer_version == "1.1"
+    report = misnomer.score("a b", "a c", config=ScorerConfig(scorer_version="1.2"))
+    assert report.scorer_version == "1.2"
