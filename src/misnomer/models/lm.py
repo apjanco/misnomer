@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import logging
 import math
 from typing import Any
@@ -66,6 +67,7 @@ class LMScorer:
         self._device = "cpu"
         # The last full pass, keyed by its text (see _full_pass).
         self._last_pass: tuple[str, _FullPass] | None = None
+        self._cache_arg = "past_key_values"
 
         # Config errors must raise, never silently degrade to the proxy.
         if config.torch_dtype not in self._DTYPES:
@@ -85,6 +87,12 @@ class LMScorer:
                 **kwargs,
             )
             self._model.eval()
+            # transformers renamed forward's `past_key_values` to `cache`
+            # (deprecated in 5.27, removed in 5.40); pass whichever this
+            # version's model accepts.
+            self._cache_arg = (
+                "cache" if "cache" in inspect.signature(self._model.forward).parameters else "past_key_values"
+            )
             self._device = self._resolve_device(torch, config.device)
             self._model.to(self._device)
             self._torch = torch
@@ -127,7 +135,7 @@ class LMScorer:
         offset_mapping = enc.get("offset_mapping")
         with torch.no_grad():
             pass_cache = DynamicCache()
-            out = self._model(input_ids.to(self._device), past_key_values=pass_cache, use_cache=True)
+            out = self._model(input_ids.to(self._device), use_cache=True, **{self._cache_arg: pass_cache})
             # float() for numerical stability under float16/bfloat16
             # (identity under the default float32).
             logits = out.logits[0].float()
@@ -222,8 +230,8 @@ class LMScorer:
                     input_ids=input_ids.to(self._device),
                     attention_mask=mask.to(self._device),
                     position_ids=positions.to(self._device),
-                    past_key_values=kv,
                     use_cache=True,
+                    **{self._cache_arg: kv},
                 )
                 picked = out.logits[row_idx, col_idx].float()
                 values = (
