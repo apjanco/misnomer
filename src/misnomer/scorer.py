@@ -176,6 +176,14 @@ def _score_with_models(
             for i, pair in surprisal_pairs.items()
         }
 
+    # Embedding similarity of every substituted pair, in one batched call.
+    sub_similarities: list[float] = []
+    if embedder.is_model_backed:
+        sub_similarities = embedder.similarities(
+            [(it.predicted_word, it.ground_truth_word) for it in alignment
+             if it.alignment_type == "SUBSTITUTION"]
+        )
+
     word_scores: list[WordScore] = []
     class_counts: Counter[str] = Counter()
     substitutions = 0
@@ -231,12 +239,9 @@ def _score_with_models(
                         surprisal_contrast, cfg.contrast_temperature
                     )
 
-            if embedder.is_model_backed:
-                similarity: float | None = embedder.similarity(
-                    item.predicted_word, item.ground_truth_word
-                )
-            else:
-                similarity = None
+            similarity: float | None = (
+                sub_similarities[subst_cursor - 1] if embedder.is_model_backed else None
+            )
 
             confidence, segmentation = (
                 anchor_info[subst_cursor - 1] if cfg.gates_active else (None, None)

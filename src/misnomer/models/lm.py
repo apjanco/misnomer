@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import math
+from typing import Any
 from collections import Counter
 
 from misnomer.config import ScorerConfig
@@ -10,16 +11,42 @@ log = logging.getLogger(__name__)
 
 
 
-def _crop_to(cache, length: int) -> None:
-    """Shrink a DynamicCache to ``length`` tokens.
+class _FullPass:
+    """One forward pass over a ground-truth text, shared by
+    :meth:`LMScorer.word_perplexities` and :meth:`LMScorer.substitution_surprisals`."""
 
-    Passes the number of tokens to remove as a negative value: transformers
-    >= 5 rejects a positive (target-length) argument to ``crop``, and older
-    versions accept the negative form with the same meaning.
-    """
-    remove = cache.get_seq_length() - length
-    if remove > 0:
-        cache.crop(-remove)
+    def __init__(self, input_ids, offsets, log_probs, cache, token_log_probs):
+        self.input_ids = input_ids              # (1, seq_len), CPU
+        self.offsets = offsets                  # list of [start, end], or None
+        self.log_probs = log_probs              # (seq_len, vocab), on the model's device
+        self.cache = cache                      # DynamicCache of the pass (never mutated)
+        self.token_log_probs = token_log_probs  # [None, lp(token 1), ..., lp(token n-1)]
+
+
+def _word_token_indices(offsets: list, spans: list[tuple[int, int]]) -> list[list[int]]:
+    """For each character span, the indices of the tokens that overlap it,
+    ascending. Linear in tokens + words when token starts are ascending (as
+    offset mappings are); otherwise falls back to checking every pair."""
+    result: list[list[int]] = [[] for _ in spans]
+    starts = [start for start, _ in offsets]
+    if any(b < a for a, b in zip(starts, starts[1:])):
+        for tok_idx, (tok_start, tok_end) in enumerate(offsets):
+            for word_idx, (w_start, w_end) in enumerate(spans):
+                if tok_end > w_start and tok_start < w_end:
+                    result[word_idx].append(tok_idx)
+        return result
+    first = 0
+    for word_idx, (w_start, w_end) in enumerate(spans):
+        while first < len(offsets) and offsets[first][1] <= w_start and offsets[first][0] < w_start:
+            first += 1
+        tok_idx = first
+        while tok_idx < len(offsets) and offsets[tok_idx][0] < w_end:
+            tok_start, tok_end = offsets[tok_idx]
+            if tok_end > w_start and tok_start < w_end:
+                result[word_idx].append(tok_idx)
+            tok_idx += 1
+    return result
+
 
 class LMScorer:
     """Compute per-word perplexity using a causal language model.
@@ -33,10 +60,12 @@ class LMScorer:
     def __init__(self, config: ScorerConfig):
         self.config = config
         self.model_name = config.lm_model
-        self._model = None
-        self._tokenizer = None
-        self._torch = None
+        self._model: Any = None
+        self._tokenizer: Any = None
+        self._torch: Any = None  # the torch module once the model has loaded
         self._device = "cpu"
+        # The last full pass, keyed by its text (see _full_pass).
+        self._last_pass: tuple[str, _FullPass] | None = None
 
         # Config errors must raise, never silently degrade to the proxy.
         if config.torch_dtype not in self._DTYPES:
@@ -75,6 +104,136 @@ class LMScorer:
         if torch.cuda.is_available():
             return "cuda"
         return "cpu"
+
+    def _full_pass(self, text: str) -> _FullPass | None:
+        """Forward pass over *text*, kept for the next call with the same text.
+
+        The scorer asks for gold-word perplexities and then for substitution
+        surprisals over the same ground truth; both read this one pass.
+        Returns None for text that tokenizes to nothing."""
+        if self._last_pass is not None and self._last_pass[0] == text:
+            return self._last_pass[1]
+        self._last_pass = None  # release the previous document's tensors first
+
+        import torch.nn.functional as F
+        from transformers import DynamicCache
+
+        torch = self._torch
+        enc = self._tokenizer(text, return_tensors="pt", return_offsets_mapping=True)
+        input_ids = enc["input_ids"]
+        seq_len = input_ids.shape[1]
+        if seq_len == 0:
+            return None
+        offset_mapping = enc.get("offset_mapping")
+        with torch.no_grad():
+            pass_cache = DynamicCache()
+            out = self._model(input_ids.to(self._device), past_key_values=pass_cache, use_cache=True)
+            # float() for numerical stability under float16/bfloat16
+            # (identity under the default float32).
+            logits = out.logits[0].float()
+            del out
+            if logits.device.type == "cpu":
+                # The v1.0 snapshot pins CPU results to log_softmax's exact output.
+                log_probs = F.log_softmax(logits, dim=-1)
+            else:
+                # In place, in blocks of rows: a page of several thousand tokens has logits of
+                # several GB; a second (seq_len, vocab) tensor, or logsumexp's
+                # temporary over all rows at once, would double that.
+                for begin in range(0, logits.shape[0], 512):
+                    block = logits[begin: begin + 512]
+                    block.sub_(torch.logsumexp(block, dim=-1, keepdim=True))
+                log_probs = logits
+            del logits
+            if seq_len > 1:
+                targets = input_ids[0, 1:].to(log_probs.device)
+                rows = torch.arange(seq_len - 1, device=log_probs.device)
+                gathered = log_probs[rows, targets].tolist()
+            else:
+                gathered = []
+        fp = _FullPass(
+            input_ids,
+            offset_mapping[0].tolist() if offset_mapping is not None else None,
+            log_probs,
+            pass_cache,
+            [None, *gathered],
+        )
+        self._last_pass = (text, fp)
+        return fp
+
+    def _continuation_log_probs(
+        self, fp: _FullPass, requests: list[tuple[int, list[int]]], memory_budget: int = 512 * 2**20
+    ) -> list[float]:
+        """Sum of log P(ids[1:]) for each ``(prefix_len, ids)`` request, where
+        the context is the first ``prefix_len`` tokens of *fp* followed by
+        ``ids[0]``.
+
+        Requests are batched. Every row reuses the full pass's key/value
+        cache (expanded, not copied); an attention mask hides the gold tokens
+        from ``prefix_len`` on, and position ids continue from ``prefix_len``,
+        so each row computes what a forward pass over the cropped prefix
+        would. Rows per batch are bounded by *memory_budget* for the
+        expanded cache's attention."""
+        if not requests:
+            return []
+        from transformers import DynamicCache
+
+        torch = self._torch
+        cache_len = fp.input_ids.shape[1]
+        layers = fp.cache.layers
+        kv_bytes_per_token = sum(
+            (layer.keys.numel() + layer.values.numel()) * layer.keys.element_size() for layer in layers
+        ) / cache_len
+        rows_per_batch = int(max(1, min(64, memory_budget // max(1.0, kv_bytes_per_token * cache_len))))
+        pad_id = self._tokenizer.pad_token_id
+        if pad_id is None:
+            pad_id = self._tokenizer.eos_token_id or 0
+
+        results: list[float] = []
+        for begin in range(0, len(requests), rows_per_batch):
+            batch = requests[begin: begin + rows_per_batch]
+            rows = len(batch)
+            width = max(len(ids) - 1 for _, ids in batch)
+            input_ids = torch.full((rows, width), pad_id, dtype=torch.long)
+            mask = torch.zeros((rows, cache_len + width), dtype=torch.long)
+            positions = torch.zeros((rows, width), dtype=torch.long)
+            for row, (prefix_len, ids) in enumerate(batch):
+                fed = ids[:-1]
+                input_ids[row, : len(fed)] = torch.tensor(fed, dtype=torch.long)
+                mask[row, :prefix_len] = 1
+                mask[row, cache_len: cache_len + len(fed)] = 1
+                positions[row] = torch.arange(prefix_len, prefix_len + width)
+            kv = DynamicCache(
+                ddp_cache_data=[
+                    (layer.keys.expand(rows, -1, -1, -1), layer.values.expand(rows, -1, -1, -1))
+                    for layer in layers
+                ]
+            )
+            # Output row k of a request predicts ids[k + 1].
+            row_idx: list[int] = []
+            col_idx: list[int] = []
+            tok_idx: list[int] = []
+            for row, (_, ids) in enumerate(batch):
+                for k in range(len(ids) - 1):
+                    row_idx.append(row)
+                    col_idx.append(k)
+                    tok_idx.append(ids[k + 1])
+            with torch.no_grad():
+                out = self._model(
+                    input_ids=input_ids.to(self._device),
+                    attention_mask=mask.to(self._device),
+                    position_ids=positions.to(self._device),
+                    past_key_values=kv,
+                    use_cache=True,
+                )
+                picked = out.logits[row_idx, col_idx].float()
+                values = (
+                    picked[torch.arange(len(tok_idx)), tok_idx] - torch.logsumexp(picked, dim=-1)
+                ).tolist()
+            totals = [0.0] * rows
+            for row, value in zip(row_idx, values):
+                totals[row] += value
+            results.extend(totals)
+        return results
 
     @property
     def is_transformer_backed(self) -> bool:
@@ -198,57 +357,28 @@ class LMScorer:
     # ------------------------------------------------------------------
 
     def _transformer_perplexities(self, ground_truth_words: list[str]) -> dict[int, float]:
-        import torch.nn.functional as F
-
         text = " ".join(ground_truth_words)
-
-        # Tokenize with character-offset information (fast tokenizers only).
-        enc = self._tokenizer(
-            text,
-            return_tensors="pt",
-            return_offsets_mapping=True,
-        )
-        input_ids = enc["input_ids"]  # (1, seq_len)
-
+        fp = self._full_pass(text)
         # Guard: a model with seq_len==0 (empty text) cannot be forward-passed.
-        if input_ids.shape[1] == 0:
+        if fp is None:
             return {i: 1.0 for i in range(len(ground_truth_words))}
-        # offset_mapping may be absent for slow tokenizers.
-        offset_mapping = enc.get("offset_mapping")
-
-        with self._torch.no_grad():
-            outputs = self._model(input_ids.to(self._device))
-            # float() for numerical stability under float16/bfloat16
-            # (identity under the default float32).
-            logits = outputs.logits[0].float().cpu()  # (seq_len, vocab_size)
-
-        log_probs = F.log_softmax(logits, dim=-1)
-
         # For a causal LM, token i's logprob = log_probs[i-1][token_id[i]].
-        # Position 0 (usually BOS) has no predecessor; we skip it.
-        seq_len = input_ids.shape[1]
-        token_log_probs: list[float | None] = [None]  # index 0 has no logprob
-        for i in range(1, seq_len):
-            token_log_probs.append(log_probs[i - 1, input_ids[0, i]].item())
+        # Position 0 (usually BOS) has no predecessor; it has no logprob.
+        token_log_probs = fp.token_log_probs
 
         word_spans = self._word_char_spans(text, ground_truth_words)
         result: dict[int, float] = {}
 
-        if offset_mapping is not None:
-            offsets = offset_mapping[0].tolist()  # list of [start, end]
-            for word_idx, (w_start, w_end) in enumerate(word_spans):
-                first_lp: float | None = None
-                for tok_idx in range(1, seq_len):
-                    tok_start, tok_end = offsets[tok_idx]
-                    # Use only the first token whose span overlaps the word.
-                    # Subsequent tokens are within-word continuations conditioned
-                    # on the word already being started — near-certain predictions
-                    # that dilute the contextual surprisal signal when averaged.
-                    if tok_end > w_start and tok_start < w_end:
-                        lp = token_log_probs[tok_idx]
-                        if lp is not None:
-                            first_lp = lp
-                        break  # only the first overlapping token
+        if fp.offsets is not None:
+            # Use only the first token (after position 0) whose span overlaps
+            # the word. Subsequent tokens are within-word continuations
+            # conditioned on the word already being started — near-certain
+            # predictions that dilute the contextual surprisal signal when
+            # averaged.
+            overlapping = _word_token_indices(fp.offsets, word_spans)
+            for word_idx in range(len(word_spans)):
+                first = next((t for t in overlapping[word_idx] if t >= 1), None)
+                first_lp = token_log_probs[first] if first is not None else None
                 result[word_idx] = self._perplexity_from_logprob(first_lp)
         else:
             # Slow tokenizer fallback: distribute logprobs equally across words.
@@ -325,20 +455,20 @@ class LMScorer:
         (chunk_size x that document's full prefix length x vocab_size) --
         observed in practice requesting a single allocation of 180+ GiB on
         an 80GB GPU, unbounded in document length with no fix from added
-        memory. This version instead makes ONE forward pass over the full
-        ground-truth sequence (identical to :meth:`word_perplexities`),
-        which gives every position's gold-word log-probs for free from that
-        single pass's logits, and reuses that pass's key/value cache
-        (cropped back to each substitution's position, processed largest
-        position first since crop only shrinks) to score just the
-        predicted candidate's own -- typically 1-5 -- tokens per
-        substitution. Total cost is O(L) for the shared pass plus
+        memory. This version instead reads ONE forward pass over the full
+        ground-truth sequence, shared with :meth:`word_perplexities` (see
+        :meth:`_full_pass`), which gives every position's gold-word
+        log-probs and every predicted word's first-token log-prob from that
+        single pass's logits. Only predicted words of two or more tokens
+        need more computation, for their remaining tokens: those are scored
+        in batches that reuse the pass's key/value cache, each row masked
+        to its own substitution's prefix (see
+        :meth:`_continuation_log_probs`), with the rows per batch bounded
+        by memory. Total cost is O(L) for the shared pass plus
         O(sum of predicted-word lengths), independent of how many
         substitutions there are or how late in the document they occur.
-        ``chunk_size`` is accepted for backward compatibility but unused by
-        this path; batching the (now tiny, bounded) incremental calls was
-        the mechanism that caused the original blowup, and is no longer
-        needed for the same performance reason. Falls back to the original
+        ``chunk_size`` is accepted for backward compatibility; the fast
+        path does not use it. Falls back to the original
         per-entry method (:meth:`_substitution_surprisals_legacy`) for the
         rare cases the fast path does not cover: position 0 (no real
         prefix; needs the BOS/EOS anchor), and inputs where a fast tokenizer
@@ -350,12 +480,7 @@ class LMScorer:
             return {i: None for i in substitutions}
 
         torch = self._torch
-        import torch.nn.functional as F
-
-        from transformers import DynamicCache
-
         tok = self._tokenizer
-        anchor = tok.bos_token_id if tok.bos_token_id is not None else tok.eos_token_id
 
         results: dict[int, tuple[float, float] | None] = {}
         pending: dict[int, str] = {}
@@ -392,52 +517,35 @@ class LMScorer:
         if not fast_pos:
             return results
 
-        with torch.no_grad():
-            cache = DynamicCache()
-            out = self._model(input_ids.to(self._device), past_key_values=cache, use_cache=True)
-            logits = out.logits[0].float().cpu()  # (seq_len, vocab_size)
-        log_probs_full = F.log_softmax(logits, dim=-1)
+        fp = self._full_pass(text)
+        assert fp is not None and fp.offsets is not None  # seq_len and offsets checked above
+        token_log_probs = fp.token_log_probs
 
         word_spans = self._word_char_spans(text, ground_truth_words)
-        offsets = offset_mapping[0].tolist()
 
         # Each word's span includes the space that joins it to the previous
         # word. Byte-level BPE usually folds that space into the word's first
         # token (" horse"), but sometimes emits it as a token of its own (Qwen
         # before a digit: " ", "1", "8", "3", "2"; SentencePiece models: "▁",
-        # "▁word"). Leaving it out cropped the cache after the space, so the
-        # predicted word -- tokenized with its own leading space, as in
-        # _substitution_surprisals_legacy -- was scored with the space twice,
-        # and the gold word's score was missing the space token.
+        # "▁word"). The predicted word is tokenized with its own leading space,
+        # as in _substitution_surprisals_legacy, so the gold word's score and
+        # the prefix it is compared under must both start at that space.
         word_spans = [
             (max(0, w_start - 1) if word_idx > 0 else w_start, w_end)
             for word_idx, (w_start, w_end) in enumerate(word_spans)
         ]
-
         # Every token index whose character span overlaps each word (not just
         # the first, to preserve full-word scoring), in ascending order.
-        word_token_indices: list[list[int]] = [[] for _ in ground_truth_words]
-        for tok_idx in range(seq_len):
-            tok_start, tok_end = offsets[tok_idx]
-            for word_idx, (w_start, w_end) in enumerate(word_spans):
-                if tok_end > w_start and tok_start < w_end:
-                    word_token_indices[word_idx].append(tok_idx)
+        word_token_indices = _word_token_indices(fp.offsets, word_spans)
 
         def gold_word_logprob(word_idx: int) -> float | None:
-            total = 0.0
-            found = False
-            for tok_idx in word_token_indices[word_idx]:
-                if tok_idx == 0:
-                    continue  # no predecessor to condition on
-                total += log_probs_full[tok_idx - 1, input_ids[0, tok_idx]].item()
-                found = True
-            return total if found else None
+            values = [token_log_probs[t] for t in word_token_indices[word_idx] if t >= 1]
+            return sum(values) if values else None  # type: ignore[arg-type]
 
-        # Descending order: DynamicCache.crop() only shrinks in place, so
-        # processing largest position first lets every remaining position
-        # reuse the same cache object by cropping it further, with no need
-        # to copy or rebuild it per substitution.
-        for i in sorted(fast_pos, reverse=True):
+        # (position, s_gold, prefix_len, predicted token ids) per substitution
+        # whose predicted word must be scored.
+        scored: list[tuple[int, float, int, list[int]]] = []
+        for i in sorted(fast_pos):
             predicted = fast_pos[i]
             truth = ground_truth_words[i]
             gold_lp = gold_word_logprob(i)
@@ -447,57 +555,36 @@ class LMScorer:
                 results.update(self._substitution_surprisals_legacy(ground_truth_words, {i: predicted}, chunk_size))
                 continue
             s_gold = -gold_lp
-
             if predicted == truth:
                 results[i] = (s_gold, s_gold)
                 continue
-
-            crop_len = word_token_indices[i][0]
-            _crop_to(cache, crop_len)
-
             pred_ids = tok(" " + predicted, add_special_tokens=False)["input_ids"]
             if not pred_ids:
                 results[i] = (s_gold, s_gold)
                 continue
+            scored.append((i, s_gold, word_token_indices[i][0], pred_ids))
 
-            # The first predicted token's probability is already sitting in
-            # the ORIGINAL full-pass logits: position crop_len-1 predicts
-            # whatever comes right after the prefix, gold or not -- same
-            # position gold's own first token was read from, just a
-            # different vocab column. No extra forward call needed for it,
-            # and none at all when the predicted word is a single token
-            # (the common case).
-            total_pred_lp = log_probs_full[crop_len - 1, pred_ids[0]].item()
+        if not scored:
+            return results
 
-            if len(pred_ids) > 1:
-                # Only a multi-token predicted word needs the incremental
-                # branch, and only for its remaining tokens: feed pred_ids[:-1]
-                # after pred_ids[0] on the cropped cache so the model can
-                # score pred_ids[1] conditioned on prefix+pred_ids[0], etc.
-                # logits[0] from a call that starts by consuming pred_ids[0]
-                # predicts the token AFTER pred_ids[0] -- i.e. pred_ids[1] --
-                # never pred_ids[0] itself, which is why that first token is
-                # read from the original pass above instead.
-                pred_tensor = torch.tensor([pred_ids], dtype=torch.long)
-                with torch.no_grad():
-                    pred_out = self._model(pred_tensor.to(self._device), past_key_values=cache, use_cache=True)
-                    pred_logits = pred_out.logits[0].float().cpu()
-                pred_log_probs = F.log_softmax(pred_logits, dim=-1)
-                # pred_out.logits[0][k] predicts the token after having
-                # consumed pred_ids[0..k], i.e. it predicts pred_ids[k+1] --
-                # so token j (j >= 1) is scored from row j-1, the same
-                # shift-by-one convention used throughout this file.
-                for j in range(1, len(pred_ids)):
-                    total_pred_lp += pred_log_probs[j - 1, pred_ids[j]].item()
+        # The predicted word's first token is scored from the full pass: the
+        # row that predicts whatever follows the prefix (the row gold's first
+        # token was read from, in another vocabulary column). One gather for
+        # all of them.
+        log_probs = fp.log_probs
+        with torch.no_grad():
+            rows = torch.tensor([prefix_len - 1 for _, _, prefix_len, _ in scored], device=log_probs.device)
+            cols = torch.tensor([ids[0] for _, _, _, ids in scored], device=log_probs.device)
+            first_lps = log_probs[rows, cols].tolist()
 
-                # Discard the predicted word's KV entries this call
-                # appended, so the next (smaller) position's crop sees only
-                # real ground-truth prefix, not this position's candidate
-                # branch.
-                _crop_to(cache, crop_len)
+        # Only multi-token predicted words need another forward pass, for
+        # their remaining tokens; those passes are batched.
+        multi = [k for k, (_, _, _, ids) in enumerate(scored) if len(ids) > 1]
+        rest = self._continuation_log_probs(fp, [(scored[k][2], scored[k][3]) for k in multi])
+        rest_by_item = dict(zip(multi, rest))
 
-            s_pred = -total_pred_lp
-            results[i] = (s_gold, s_pred)
+        for k, (i, s_gold, _, _) in enumerate(scored):
+            results[i] = (s_gold, -(first_lps[k] + rest_by_item.get(k, 0.0)))
 
         return results
 
