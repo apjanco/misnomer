@@ -453,7 +453,10 @@ def _cached_scorer(cfg: ScorerConfig) -> Scorer:
     key = cfg.model_dump_json()
     scorer = _SCORER_CACHE.pop(key, None)
     if scorer is None:
-        scorer = Scorer(cfg)
+        # A private copy: the entry is keyed by this configuration, so a
+        # caller changing their config object afterwards must not change
+        # what the cached scorer does.
+        scorer = Scorer(cfg.model_copy(deep=True))
     _SCORER_CACHE[key] = scorer  # most recently used last
     while len(_SCORER_CACHE) > _SCORER_CACHE_SIZE:
         _SCORER_CACHE.pop(next(iter(_SCORER_CACHE)))

@@ -14,15 +14,30 @@ class Embedder:
         self.config = config
         self.model_name = config.resolved_embedder_model()
         self._model = None
+        self._device: str | None = None
 
         try:
+            import torch
             from sentence_transformers import SentenceTransformer  # type: ignore
 
-            self._model = SentenceTransformer(self.model_name, **self.config.model_kwargs())
+            from misnomer.models.lm import LMScorer
+
+            # Same device as the LM. Without device=, SentenceTransformer
+            # picks CUDA or MPS whenever one is present, even under the
+            # default device="cpu".
+            self._device = LMScorer._resolve_device(torch, config.device)
+            self._model = SentenceTransformer(
+                self.model_name, device=self._device, **self.config.model_kwargs()
+            )
         except (ImportError, OSError, ValueError) as exc:
             log.warning("Embedder: could not load %r (%s: %s); falling back to rapidfuzz char-similarity.",
                         self.model_name, type(exc).__name__, exc)
             self._model = None
+
+    @property
+    def resolved_device(self) -> str | None:
+        """Device the sentence-transformer runs on; None without a model."""
+        return self._device if self._model is not None else None
 
     @property
     def is_model_backed(self) -> bool:
