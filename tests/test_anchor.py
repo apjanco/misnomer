@@ -58,7 +58,7 @@ def test_identical_words_full_confidence():
 
 # ---- end to end through score() ---------------------------------------------
 
-CFG = dict(scorer_version="1.1", strict=True)
+CFG = dict(scorer_version="1.2", strict=True)
 
 
 def _subs(report):
