@@ -166,8 +166,9 @@ class LMScorer:
         offset_mapping = enc.get("offset_mapping")
 
         with self._torch.no_grad():
-            outputs = self._model(input_ids)
-            logits = outputs.logits[0]
+            outputs = self._model(input_ids.to(self._device))
+            # float() for numerical stability under float16/bfloat16
+            logits = outputs.logits[0].float().cpu()
 
         log_probs = F.log_softmax(logits, dim=-1)
 
@@ -399,6 +400,19 @@ class LMScorer:
 
         word_spans = self._word_char_spans(text, ground_truth_words)
         offsets = offset_mapping[0].tolist()
+
+        # Each word's span includes the space that joins it to the previous
+        # word. Byte-level BPE usually folds that space into the word's first
+        # token (" horse"), but sometimes emits it as a token of its own (Qwen
+        # before a digit: " ", "1", "8", "3", "2"; SentencePiece models: "▁",
+        # "▁word"). Leaving it out cropped the cache after the space, so the
+        # predicted word -- tokenized with its own leading space, as in
+        # _substitution_surprisals_legacy -- was scored with the space twice,
+        # and the gold word's score was missing the space token.
+        word_spans = [
+            (max(0, w_start - 1) if word_idx > 0 else w_start, w_end)
+            for word_idx, (w_start, w_end) in enumerate(word_spans)
+        ]
 
         # Every token index whose character span overlaps each word (not just
         # the first, to preserve full-word scoring), in ascending order.
