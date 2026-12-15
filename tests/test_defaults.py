@@ -48,8 +48,22 @@ def test_explicit_version_still_pins() -> None:
     assert Scorer(scorer_version="1.0").config.scorer_version == "1.0"
 
 
-def test_cli_version_reports_both_defaults() -> None:
+def test_cli_defaults_to_config_version(tmp_path) -> None:
+    pred = tmp_path / "pred.txt"
+    gt = tmp_path / "gt.txt"
+    out = tmp_path / "report.json"
+    pred.write_text("The horse stood")
+    gt.write_text("The house stood")
+    result = CliRunner().invoke(app, ["score", "--predicted", str(pred), "--ground-truth", str(gt), "--output", str(out)])
+    assert result.exit_code == 0, result.output
+    assert json.loads(out.read_text())["scorer_version"] == DEFAULT
+
+    pairs = tmp_path / "pairs.csv"
+    batch_out = tmp_path / "reports.json"
+    pairs.write_text('predicted,ground_truth\n"The horse stood","The house stood"\n')
+    result = CliRunner().invoke(app, ["score-batch", "--input", str(pairs), "--output", str(batch_out)])
+    assert result.exit_code == 0, result.output
+    assert json.loads(batch_out.read_text())[0]["scorer_version"] == DEFAULT
+
     result = CliRunner().invoke(app, ["version"])
-    assert result.exit_code == 0
-    assert f"default scorer version {DEFAULT} (Python API)" in result.output
-    assert "default scorer version 1.0 (misnomer score, score-batch)" in result.output
+    assert f"default scorer version {DEFAULT}" in result.output
