@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.5 (2026-12-15)
+
+**Scores change only for generic refusals.** Scorer 1.2 in 0.1.4 scored a
+response such as "I'm sorry, I can't assist with that." as a transcription.
+0.1.5 treats it as a refusal again. Re-score with 0.1.5 if your predictions
+contain such responses; all other 1.2 scores are unchanged.
+
+- **Short generic refusals are detected.** 0.1.4 recognized a refusal only when
+  it named the task ("I cannot transcribe this image"). A response that is
+  nothing but an apology or inability followed by "help", "assist", "do that",
+  "fulfill" and the like is a refusal again. Curly apostrophes are handled.
+  On the IAM evaluation this restores 111 GPT-4o refusals. As before, such a
+  line is kept as text when the ground truth contains it.
+- **Correction to the 0.1.4 notes.** The text-preparation fixes listed under
+  scorer 1.2 (boilerplate and refusal detection, combining marks, NFC,
+  whitespace splitting, empty predictions) apply to every scorer version.
+  Scorer 1.0 results change for inputs those fixes affect; the frozen 1.0
+  snapshot is unchanged.
+- The reference smoke-run tables in `outputs/` are regenerated with scorer 1.2.
+
 ## 0.1.4 (2026-12-15)
 
 **Scores change.** Scorer 1.2 replaces 1.1 as the default, and 1.1 is retired.
