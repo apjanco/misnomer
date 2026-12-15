@@ -34,8 +34,9 @@ class TraditionProfile:
     # Ordered literal replacements applied to the compatibility-folded word.
     equivalences: tuple[tuple[str, str], ...] = ()
     # Characters/sequences whose presence marks a word as the archaic side
-    # (used by custom allograph_map profiles; built-ins rely on Unicode
-    # compatibility forms plus dictionary membership instead).
+    # (custom allograph_map profiles, and built-ins whose letter variants have
+    # no Unicode compatibility decomposition; the others rely on
+    # compatibility forms plus dictionary membership).
     markers: frozenset[str] = field(default_factory=frozenset)
 
     def fold(self, word: str) -> str:
@@ -61,6 +62,7 @@ def builtin_traditions() -> dict[str, TraditionProfile]:
             version=spec["version"],
             description=spec["description"],
             equivalences=tuple((a, b) for a, b in spec["equivalences"]),
+            markers=frozenset(spec.get("markers", ())),
         )
         for name, spec in raw.items()
     }
