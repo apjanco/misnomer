@@ -14,8 +14,8 @@ from misnomer.scorer import score, score_batch
 
 app = typer.Typer(help="Semantic error measurement for OCR/HTR output")
 
-# The CLI keeps scorer 1.0 as its default; the Python API defaults to 1.1.
-_CLI_SCORER_VERSION = "1.0"
+# Same default as the Python API: ScorerConfig's scorer version.
+_DEFAULT_SCORER_VERSION = ScorerConfig().scorer_version
 
 
 @app.command("score")
@@ -23,7 +23,7 @@ def score_command(
     predicted: Path = typer.Option(..., exists=True, dir_okay=False),
     ground_truth: Path = typer.Option(..., exists=True, dir_okay=False),
     output: Path = typer.Option(..., dir_okay=False),
-    scorer_version: str = typer.Option(_CLI_SCORER_VERSION),
+    scorer_version: str = typer.Option(_DEFAULT_SCORER_VERSION),
     multilingual: bool = typer.Option(False),
     allow_download: bool = typer.Option(False),
     model_revision: str | None = typer.Option(None),
@@ -46,7 +46,7 @@ def score_command(
 def score_batch_command(
     input: Path = typer.Option(..., exists=True, dir_okay=False),
     output: Path = typer.Option(..., dir_okay=False),
-    scorer_version: str = typer.Option(_CLI_SCORER_VERSION),
+    scorer_version: str = typer.Option(_DEFAULT_SCORER_VERSION),
     multilingual: bool = typer.Option(False),
     allow_download: bool = typer.Option(False),
     model_revision: str | None = typer.Option(None),
@@ -86,6 +86,5 @@ def highlight_command(
 @app.command("version")
 def version_command() -> None:
     typer.echo(f"misnomer package version {package_version('misnomer')}")
-    typer.echo(f"default scorer version {ScorerConfig().scorer_version} (Python API)")
-    typer.echo(f"default scorer version {_CLI_SCORER_VERSION} (misnomer score, score-batch)")
+    typer.echo(f"default scorer version {_DEFAULT_SCORER_VERSION}")
 

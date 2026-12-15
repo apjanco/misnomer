@@ -148,10 +148,8 @@ misnomer highlight --report report.json --output highlighted.html
 misnomer version
 ```
 
-Note: `score` and `score-batch` default to `--scorer-version 1.0`, while the
-Python API (`score()`, `score_batch()`, `score_jsonl()`, `Scorer` and `ScorerConfig`)
-defaults to `1.1`. Pass `--scorer-version 1.1` for
-the same behaviour as `misnomer.score()`.
+The CLI and the Python API use the same default scorer version (1.1). Pass
+`--scorer-version 1.0` to reproduce scorer 1.0 results.
 
 ## How it works
 
