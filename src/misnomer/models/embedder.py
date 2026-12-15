@@ -80,3 +80,25 @@ class Embedder:
         score = float((embeddings[0] * embeddings[1]).sum())
         return max(0.0, min(1.0, score))
 
+    def similarities(self, pairs: list[tuple[str, str]]) -> list[float]:
+        """:meth:`similarity` for many word pairs, with one encode call.
+
+        Each distinct word is encoded once, in batches, instead of one
+        two-sentence encode call per pair; this is most of the embedder's cost
+        on a document with many substitutions."""
+        if self._model is None:
+            return [self.similarity(left, right) for left, right in pairs]
+        frames = sorted({f"A {w}." if w else w for pair in pairs for w in pair})
+        if not frames:
+            return [1.0 for _ in pairs]
+        vectors = self._model.encode(frames, normalize_embeddings=True, batch_size=128)
+        index = {frame: i for i, frame in enumerate(frames)}
+        scores: list[float] = []
+        for left, right in pairs:
+            if not left and not right:
+                scores.append(1.0)
+                continue
+            a = vectors[index[f"A {left}." if left else left]]
+            b = vectors[index[f"A {right}." if right else right]]
+            scores.append(max(0.0, min(1.0, float((a * b).sum()))))
+        return scores
