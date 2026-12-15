@@ -24,17 +24,26 @@ _HELP = r"(?:further|anything else|any questions?|clarif\w*|help|assist\w*)"
 # Refusal detection
 # ---------------------------------------------------------------------------
 
-# An apology or inability opener, followed within the same sentence by a
-# word about the task: "I'm sorry, I cannot transcribe this image", not
-# "I cannot tell you how glad I was" or "Sorry, I missed your letter".
-_REFUSAL_RE = re.compile(
-    r"^\s*(?:"
+# An apology or inability opener ("I'm sorry", "I can't", "Unable to").
+_REFUSAL_OPENER = (
     r"(?:i(?:'m| am) (?:sorry|unable|not able)"
     r"|i can(?:not|'t)"
     r"|i apologi[sz]e"
     r"|(?:i'm )?(?:unable|not able) to"
     r"|(?:sorry|apologies)[,.]? i)"
-    rf"[^.!?\n]{{0,120}}?\b{_TASK}\b"
+)
+
+# A refusal is either an opener followed within the same sentence by a word
+# about the task ("I'm sorry, I cannot transcribe this image", not "I cannot
+# tell you how glad I was" or "Sorry, I missed your letter"), or a response
+# that is nothing but a short generic refusal ("I'm sorry, I can't assist
+# with that."), which names no task at all.
+_REFUSAL_RE = re.compile(
+    r"^\s*(?:"
+    rf"{_REFUSAL_OPENER}[^.!?\n]{{0,120}}?\b{_TASK}\b"
+    rf"|{_REFUSAL_OPENER}[^.!?\n]{{0,40}}?"
+    r"\b(?:help|assist|do|fulfil+|comply with|provide|process)\b"
+    r"(?:\s+(?:with\s+)?(?:that|this|it|your|the)\b)?[^.!?\n]{0,20}[.!]?\s*\Z"
     r"|as an? (?:ai|language model|llm)\b"
     r")",
     re.IGNORECASE,
@@ -43,7 +52,7 @@ _REFUSAL_RE = re.compile(
 
 def is_refusal(text: str) -> bool:
     """Return True if *text* looks like a VLM refusal rather than a transcription."""
-    return bool(_REFUSAL_RE.match(text.strip()))
+    return bool(_REFUSAL_RE.match(text.strip().replace("\u2019", "'")))
 
 
 # ---------------------------------------------------------------------------
