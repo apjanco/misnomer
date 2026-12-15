@@ -406,7 +406,7 @@ def _score_with_models(
 
 def _resolve_config(config: ScorerConfig | None, scorer_version: str | None) -> ScorerConfig:
     """The configuration to score with. Without a ``config``, the default
-    ``ScorerConfig`` (scorer 1.1), pinned to ``scorer_version`` when given.
+    ``ScorerConfig`` (scorer 1.2), pinned to ``scorer_version`` when given.
     A ``scorer_version`` that contradicts ``config`` is an error rather
     than silently ignored."""
     if config is None:

@@ -25,7 +25,7 @@ def main() -> int:
     base = Path(sys.argv[1] if len(sys.argv) > 1 else "evaluation/derived/full_v11")
     lm_name = sys.argv[2] if len(sys.argv) > 2 else "gpt2"
 
-    cfg = ScorerConfig(scorer_version="1.1", lm_model=lm_name, device="auto",
+    cfg = ScorerConfig(scorer_version="1.2", lm_model=lm_name, device="auto",
                        torch_dtype="float32", allow_download=True, local_files_only=False)
     lm2 = LMScorer(cfg)
     assert lm2.is_transformer_backed, f"{lm_name} failed to load"

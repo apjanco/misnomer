@@ -18,8 +18,8 @@ from misnomer.config import ScorerConfig
 from misnomer.models.embedder import Embedder
 from misnomer.traditions import builtin_traditions, resolve_tradition
 
-MODERN = ScorerConfig(scorer_version="1.1")  # default tradition: modern
-EARLY = ScorerConfig(scorer_version="1.1", tradition="early-modern-latin-print")
+MODERN = ScorerConfig(scorer_version="1.2")  # default tradition: modern
+EARLY = ScorerConfig(scorer_version="1.2", tradition="early-modern-latin-print")
 
 
 @pytest.fixture(scope="module")
@@ -105,7 +105,7 @@ def test_identity_precedes_appearance(dictionary):
 
 
 def test_numeric_gate_configurable(dictionary):
-    cfg_off = ScorerConfig(scorer_version="1.1", numeric_gate=False)
+    cfg_off = ScorerConfig(scorer_version="1.2", numeric_gate=False)
     got = classify_substitution_v2("1771", "1717", 0.656, cfg_off, dictionary)
     assert got != "NUMERIC"
 
@@ -120,7 +120,7 @@ def test_dictionary_unavailable_degrades_without_garble():
 
 
 def test_legacy_allograph_map_becomes_custom_profile(dictionary):
-    cfg = ScorerConfig(scorer_version="1.1", allograph_map={"þ": "th"})
+    cfg = ScorerConfig(scorer_version="1.2", allograph_map={"þ": "th"})
     profile = resolve_tradition(cfg)
     assert profile.name == "custom-allograph-map"
     assert classify_substitution_v2("the", "þe", 0.9, cfg, dictionary) == "NORMALIZATION"
@@ -133,14 +133,14 @@ def test_compat_layer_is_below_any_profile(dictionary):
     """ſ->s comes from Unicode compatibility folding, a layer beneath every
     tradition profile; equality holds even under a custom map, direction by
     the compatibility marker on the ground-truth side."""
-    cfg = ScorerConfig(scorer_version="1.1", allograph_map={"þ": "th"})
+    cfg = ScorerConfig(scorer_version="1.2", allograph_map={"þ": "th"})
     got = classify_substitution_v2("priests", "prieſts", 0.9, cfg, dictionary)
     assert got == "NORMALIZATION"
 
 
 def test_inline_tradition_dict(dictionary):
     cfg = ScorerConfig(
-        scorer_version="1.1",
+        scorer_version="1.2",
         tradition={"name": "test-inline", "equivalences": [["þ", "th"]], "markers": ["þ"]},
     )
     assert resolve_tradition(cfg).name == "test-inline"
@@ -149,7 +149,7 @@ def test_inline_tradition_dict(dictionary):
 
 def test_unknown_tradition_raises():
     with pytest.raises(ValueError, match="unknown tradition"):
-        resolve_tradition(ScorerConfig(scorer_version="1.1", tradition="no-such-era"))
+        resolve_tradition(ScorerConfig(scorer_version="1.2", tradition="no-such-era"))
 
 
 def test_builtin_traditions_ship():
