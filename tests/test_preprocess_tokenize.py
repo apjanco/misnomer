@@ -27,6 +27,9 @@ TRANSCRIBED = [
     "As an assistant to the bishop he served",
     "Please let me know whether you will come",
     "If you need anything write to me",
+    "I can't help thinking of her.\nShe was kind to us all.",
+    "I cannot do without them, he said, and went out",
+    "Sorry, I can't help it, but the train was late again this morning",
     "Le « Clément-Bayard ». — Une note communiquée par le ministère de la Guerre",
     "Non vorrei essere importunato, ma le note so copie delle mie Canzoni",
     "The day was fine.\nIf you have travelled on a North German Lloyd boat you will "
@@ -62,6 +65,12 @@ def test_trailing_note_in_opening_paragraph_keeps_transcription() -> None:
         "I am not able to transcribe the text you provided as it appears to be in a non-English language.",
         "As an AI language model, I can't see images.",
         "Sorry, I can't read the handwriting in this image.",
+        "I'm sorry, I can't assist with that.",
+        "I'm sorry, I can’t help with that.",
+        "I'm sorry, I cannot assist with this request.",
+        "I'm sorry, I can't fulfill that request.",
+        "I can't help with that.",
+        "Sorry, I can't do that.",
     ],
 )
 def test_preprocess_detects_refusals(text: str) -> None:
@@ -102,6 +111,11 @@ def test_preprocess_strips_boilerplate(text: str, expected: str, step: str) -> N
 def test_preprocess_never_strips_text_found_in_reference() -> None:
     reference = "I cannot transcribe the lines, he said, for the ink has faded."
     assert not preprocess("I cannot transcribe the lines, he said", reference=reference).is_refusal
+
+
+def test_generic_refusal_that_is_the_reference_is_kept() -> None:
+    """A line that reads like a refusal is transcription when the reference has it."""
+    assert not preprocess("I can't help it.", reference="I can't help it.").is_refusal
 
     reference = "The house stood. Note that the transcription of these lines is mine."
     pred = "The house stood. Note that the transcription of these lines is mine."
