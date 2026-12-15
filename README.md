@@ -179,6 +179,23 @@ The contrast fixes this by scoring **both** candidates under the identical left-
 
 Set `use_surprisal_contrast=False` in `ScorerConfig` to restore the legacy absolute-perplexity leg (`log(ppl) / log(1_000_000)`, clipped to `[0, 1]`).
 
+### Text preparation
+
+Before alignment, `misnomer` prepares both texts:
+
+- **Model boilerplate is removed from the prediction.** A leading header such as
+  "Here is the transcription:", a closing paragraph such as "Note: some letters are
+  illegible", and markdown fences are removed, and refusals ("I'm sorry, I cannot
+  transcribe this image") are reported as `refusal`. Text that also occurs in the ground
+  truth is never removed. `preprocessing_applied` lists what was done.
+- **Both texts are normalized to NFC**, so decomposed and precomposed spellings of the
+  same word are the same text.
+- **Words are whitespace-delimited.** Leading and trailing punctuation is stripped;
+  combining marks are kept, so `q̄` and `q` are different words.
+- **Words are compared case-insensitively**: `Mr.` and `mr` match.
+
+An empty prediction for an empty ground truth (a blank page read as blank) is `correct`.
+
 ### Error taxonomy
 
 | Type | Description |

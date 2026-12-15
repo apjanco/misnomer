@@ -1,13 +1,30 @@
 from __future__ import annotations
 
-import re
+import unicodedata
 from dataclasses import dataclass
 
 from rapidfuzz.distance import Levenshtein
 
-# Strips leading/trailing non-word characters (punctuation, whitespace).
-# Applied after grouping so that "Macleod," → "Macleod" and "," → "" (filtered).
-_BOUNDARY_RE = re.compile(r"^\W+|\W+$")
+
+def _is_word_char(ch: str) -> bool:
+    """Letters, digits, underscore and combining marks (Unicode category M*).
+
+    ``\\w`` in ``re`` excludes combining marks, so stripping ``\\W`` from a
+    word's edges deleted abbreviation marks (``q̄`` → ``q``), Arabic final
+    harakat and every mark of a decomposed (NFD) word-final letter."""
+    return ch.isalnum() or ch == "_" or unicodedata.category(ch).startswith("M")
+
+
+def strip_word_boundary(token: str) -> str:
+    """Strip leading and trailing punctuation, symbols and whitespace from a
+    token, keeping combining marks: ``"Macleod,"`` → ``"Macleod"``, ``","`` → ``""``,
+    ``"q̄,"`` → ``"q̄"``."""
+    start, end = 0, len(token)
+    while start < end and not _is_word_char(token[start]):
+        start += 1
+    while end > start and not _is_word_char(token[end - 1]):
+        end -= 1
+    return token[start:end]
 
 
 @dataclass(frozen=True)
@@ -17,86 +34,25 @@ class AlignmentItem:
     alignment_type: str
 
 
-def _tokenize_with_hf(text: str, tokenizer) -> list[str]:
-    """Group HuggingFace subword tokens into words using character offsets.
-
-    Detects word boundaries by checking for whitespace gaps between adjacent
-    token spans — robust across GPT-2-style (Ġ), SentencePiece (▁), and
-    BERT (##-suffix) tokenizers.  Falls back to Ġ/▁ prefix heuristic for
-    slow tokenizers that do not support ``return_offsets_mapping``.
-
-    After grouping, strips leading/trailing non-word characters from each
-    group (e.g. "Macleod," → "Macleod") and discards punctuation-only
-    groups (e.g. "," → "").
-    """
-    enc = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
-    offsets = enc.get("offset_mapping")
-
-    if offsets is not None:
-        words: list[str] = []
-        w_start: int | None = None
-        w_end: int | None = None
-        for start, end in offsets:
-            if start == end:  # zero-length token (e.g. padding placeholder)
-                continue
-            # Byte-level BPE (Qwen2.5 / GPT-2 style) encodes the preceding
-            # space *inside* the next token, so " horse" has offset (3, 9) —
-            # flush-adjacent to "The" at (0, 3) with no numeric gap.
-            # Detect this by checking whether text[start] is whitespace.
-            is_new_word = (
-                w_end is None
-                or start > w_end
-                or (start == w_end and start < len(text) and text[start].isspace())
-            )
-            if is_new_word:
-                if w_start is not None:
-                    stripped = _BOUNDARY_RE.sub("", text[w_start:w_end])
-                    if stripped:
-                        words.append(stripped)
-                w_start, w_end = start, end
-            else:
-                w_end = end  # continuation: extend current word span
-        if w_start is not None:
-            stripped = _BOUNDARY_RE.sub("", text[w_start:w_end])
-            if stripped:
-                words.append(stripped)
-        return words
-
-    # Slow tokenizer fallback: detect word boundaries via Ġ / ▁ prefix.
-    tokens = tokenizer.convert_ids_to_tokens(enc["input_ids"])
-    words = []
-    current: list[str] = []
-    for tok in tokens:
-        if tok.startswith(("\u0120", "\u2581")) and current:  # Ġ or ▁ → new word
-            stripped = _BOUNDARY_RE.sub("", "".join(current))
-            if stripped:
-                words.append(stripped)
-            current = []
-        current.append(tok.lstrip("\u0120\u2581"))
-    if current:
-        stripped = _BOUNDARY_RE.sub("", "".join(current))
-        if stripped:
-            words.append(stripped)
-    return words
-
-
 def tokenize_words(text: str | None, tokenizer=None) -> list[str]:
     """Split *text* into a list of content words, discarding punctuation tokens.
 
-    When a HuggingFace *tokenizer* is supplied the split follows the model's
-    own byte-pair / sentencepiece boundaries, ensuring word spans are
-    consistent with those used for perplexity computation.  Without a
-    tokenizer a whitespace split is used and boundary punctuation is stripped
-    from each token.
+    Words are whitespace-delimited tokens with leading and trailing
+    punctuation stripped (combining marks are kept); punctuation-only tokens
+    are dropped.
+
+    ``tokenizer`` is accepted for backward compatibility and ignored. Earlier
+    versions grouped the LM's subword tokens into words by their character
+    offsets, which was meant to reproduce exactly this whitespace split but
+    diverged from it: byte-level BPE tokens such as ``",\\n"`` joined the words
+    on either side of a line break (``"end,\\nand"``), and offsets inside
+    decomposed (NFD) characters split one word in two.
     """
     if not text or not text.strip():
         return []
-    if tokenizer is not None:
-        return _tokenize_with_hf(text, tokenizer)
-    # Whitespace split + strip leading/trailing non-word characters.
     tokens = []
-    for tok in text.strip().split():
-        stripped = _BOUNDARY_RE.sub("", tok)
+    for tok in text.split():
+        stripped = strip_word_boundary(tok)
         if stripped:
             tokens.append(stripped)
     return tokens
