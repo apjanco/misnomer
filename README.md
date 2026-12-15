@@ -81,6 +81,46 @@ reports = misnomer.score_batch([
 ])
 ```
 
+To score pairs one at a time (for example, to split long documents yourself), build a
+`Scorer` once and reuse it, so the models are loaded only once:
+
+```python
+scorer = misnomer.Scorer(misnomer.ScorerConfig(device="cuda"))
+for predicted, ground_truth in pairs:
+    report = scorer.score(predicted, ground_truth)
+```
+
+`misnomer.score()` also keeps the models of its last configurations between calls;
+`misnomer.clear_model_cache()` releases them.
+
+### Coverage
+
+A word that a system left out cannot be substituted, so substitution counts improve when
+a system returns less. Read them together with the coverage fields of the report:
+
+| Field | Meaning |
+|-------|---------|
+| `reference_word_count`, `predicted_word_count` | words in the ground truth and in the prediction |
+| `substitution_count`, `insertion_count`, `deletion_count` | word alignment counts |
+| `coverage` | 1 − deletions / reference words |
+| `length_ratio` | predicted words / reference words; well below 1 suggests a truncated or abandoned transcription, well above 1 a repetition loop |
+
+### Historical material
+
+The default tradition profile, `modern`, applies no period conventions, so a model that
+modernizes historical letter forms is charged with substitutions. Declare the
+conventions of your transcriptions:
+
+```python
+cfg = misnomer.ScorerConfig(tradition="medieval-latin-script", dictionary_lang="fr")
+```
+
+Built-in profiles: `modern`, `early-modern-latin-print` (u/v, i/j, vv, æ/œ),
+`early-modern-german-fraktur` (adds the superscript-e umlaut) and
+`medieval-latin-script` (u/v, i/j, dotless ı, r rotunda, insular d, t, f and s; abbreviation
+marks are not folded). Under a profile, these modernizations are counted as
+`NORMALIZATION`, and the reverse as `ARCHAIZING`, instead of as substitutions.
+
 ### HTML highlighting
 
 ```python

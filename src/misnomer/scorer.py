@@ -78,6 +78,7 @@ def _score_with_models(
 
     if pre.is_refusal:
         refusal_cer = Levenshtein.distance(predicted, ground_truth) / max(1, len(ground_truth))
+        refusal_gt_words = len(tokenize_words(ground_truth, tokenizer=lm.tokenizer))
         return SemanticErrorReport(
             predicted_text=predicted,
             ground_truth_text=ground_truth,
@@ -96,6 +97,11 @@ def _score_with_models(
             document_embedding_similarity=None,
             document_error_type="refusal",
             is_refusal=True,
+            reference_word_count=refusal_gt_words,
+            predicted_word_count=0,
+            deletion_count=refusal_gt_words,
+            coverage=0.0 if refusal_gt_words else 1.0,
+            length_ratio=0.0,
             strict=cfg.strict,
             tradition=profile.name if profile else None,
             preprocessing_applied=pre.transformations,
@@ -365,11 +371,69 @@ def _score_with_models(
         document_embedding_similarity=doc_sim,
         document_error_type=_document_error_type(),
         is_refusal=False,
+        reference_word_count=len(gt_words),
+        predicted_word_count=len(pred_words),
+        substitution_count=substitutions,
+        insertion_count=insertions,
+        deletion_count=deletions,
+        coverage=1.0 - deletions / len(gt_words) if gt_words else 1.0,
+        length_ratio=len(pred_words) / max(1, len(gt_words)),
         strict=cfg.strict,
         tradition=profile.name if profile else None,
         preprocessing_applied=pre.transformations,
         metadata=metadata or {},
     )
+
+
+class Scorer:
+    """A scorer with its models loaded once, for scoring many pairs.
+
+    Loading the auditor LM and the embedder takes seconds; scoring a short
+    pair takes milliseconds. Build one ``Scorer`` and reuse it::
+
+        scorer = Scorer(ScorerConfig(device="cuda"))
+        for pred, gt in pairs:
+            report = scorer.score(pred, gt)
+    """
+
+    def __init__(self, config: ScorerConfig | None = None, scorer_version: str = "1.0"):
+        self.config = config or ScorerConfig(scorer_version=scorer_version)
+        self.lm = LMScorer(self.config)
+        self.embedder = Embedder(self.config)
+        self.dictionary = _build_dictionary(self.config)
+        _enforce_strict(self.config, self.lm, self.embedder, self.dictionary)
+
+    def score(
+        self,
+        predicted: str | None,
+        ground_truth: str | None,
+        metadata: dict[str, object] | None = None,
+    ) -> SemanticErrorReport:
+        return _score_with_models(
+            predicted, ground_truth, self.lm, self.embedder, self.config, metadata, self.dictionary
+        )
+
+
+# score() keeps a few Scorers, keyed by their full configuration, so that
+# calling it in a loop does not reload the models for every pair.
+_SCORER_CACHE: dict[str, Scorer] = {}
+_SCORER_CACHE_SIZE = 2
+
+
+def _cached_scorer(cfg: ScorerConfig) -> Scorer:
+    key = cfg.model_dump_json()
+    scorer = _SCORER_CACHE.pop(key, None)
+    if scorer is None:
+        scorer = Scorer(cfg)
+    _SCORER_CACHE[key] = scorer  # most recently used last
+    while len(_SCORER_CACHE) > _SCORER_CACHE_SIZE:
+        _SCORER_CACHE.pop(next(iter(_SCORER_CACHE)))
+    return scorer
+
+
+def clear_model_cache() -> None:
+    """Release the models that score() keeps between calls."""
+    _SCORER_CACHE.clear()
 
 
 def score(
@@ -379,12 +443,10 @@ def score(
     metadata: dict[str, object] | None = None,
     config: ScorerConfig | None = None,
 ) -> SemanticErrorReport:
+    """Score one pair. Models are loaded on the first call and reused by later
+    calls with the same configuration (see clear_model_cache)."""
     cfg = config or ScorerConfig(scorer_version=scorer_version)
-    lm = LMScorer(cfg)
-    embedder = Embedder(cfg)
-    dictionary = _build_dictionary(cfg)
-    _enforce_strict(cfg, lm, embedder, dictionary)
-    return _score_with_models(predicted, ground_truth, lm, embedder, cfg, metadata, dictionary)
+    return _cached_scorer(cfg).score(predicted, ground_truth, metadata)
 
 
 def score_batch(
@@ -394,16 +456,12 @@ def score_batch(
     config: ScorerConfig | None = None,
 ) -> list[SemanticErrorReport]:
     """Score multiple document pairs, loading models only once."""
-    cfg = config or ScorerConfig(scorer_version=scorer_version)
-    lm = LMScorer(cfg)
-    embedder = Embedder(cfg)
-    dictionary = _build_dictionary(cfg)
-    _enforce_strict(cfg, lm, embedder, dictionary)
+    scorer = Scorer(config or ScorerConfig(scorer_version=scorer_version))
     reports = []
     for pair in pairs:
         pred, gt = pair[0], pair[1]
         pair_meta: dict[str, object] = dict(pair[2]) if len(pair) > 2 else (metadata or {})  # type: ignore[misc]
-        reports.append(_score_with_models(pred, gt, lm, embedder, cfg, pair_meta, dictionary))
+        reports.append(scorer.score(pred, gt, pair_meta))
     return reports
 
 
@@ -442,11 +500,7 @@ def score_jsonl(
     int
         Number of records scored.
     """
-    cfg = config or ScorerConfig(scorer_version=scorer_version)
-    lm = LMScorer(cfg)
-    embedder = Embedder(cfg)
-    dictionary = _build_dictionary(cfg)
-    _enforce_strict(cfg, lm, embedder, dictionary)
+    scorer = Scorer(config or ScorerConfig(scorer_version=scorer_version))
 
     input_path = Path(input_path)
     output_path = Path(output_path)
@@ -465,7 +519,7 @@ def score_jsonl(
             predicted = record.get(predicted_field) or ""
             ground_truth = record.get(ground_truth_field) or ""
             meta = {k: v for k, v in record.items() if k not in {predicted_field, ground_truth_field}}
-            report = _score_with_models(predicted, ground_truth, lm, embedder, cfg, meta, dictionary)
+            report = scorer.score(predicted, ground_truth, meta)
             out_fh.write(report.model_dump_json() + "\n")
             count += 1
 

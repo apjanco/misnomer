@@ -79,6 +79,19 @@ class SemanticErrorReport(BaseModel):
     document_embedding_similarity: float | None = Field(default=None, ge=0.0, le=1.0)
     document_error_type: DocumentErrorType = "correct"
     is_refusal: bool = False
+    # Coverage: how much of the reference the prediction accounts for. A
+    # word left out cannot be wrong, so substitution rates alone improve when
+    # a system returns less; read them together with these fields.
+    reference_word_count: int = Field(default=0, ge=0)
+    predicted_word_count: int = Field(default=0, ge=0)
+    substitution_count: int = Field(default=0, ge=0)
+    insertion_count: int = Field(default=0, ge=0)
+    deletion_count: int = Field(default=0, ge=0)
+    # 1 − deletions / reference words (1.0 for an empty reference)
+    coverage: float = Field(default=1.0, ge=0.0, le=1.0)
+    # predicted words / reference words: well below 1 suggests a truncated or
+    # abandoned transcription, well above 1 a repetition loop or added text
+    length_ratio: float = Field(default=0.0, ge=0.0)
     strict: bool = False
     preprocessing_applied: list[str] = Field(default_factory=list)
     metadata: dict[str, object] = Field(default_factory=dict)

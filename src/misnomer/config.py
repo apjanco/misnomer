@@ -21,7 +21,8 @@ class ScorerConfig(BaseModel):
     tradition: str | dict | None = None
     """Orthographic tradition profile for the allograph gate (v1.1).
 
-    A built-in name ("modern", "early-modern-latin-print"), an inline
+    A built-in name ("modern", "early-modern-latin-print",
+    "early-modern-german-fraktur", "medieval-latin-script"), an inline
     profile dict, or None for the default: "modern", i.e. no period
     equivalences unless explicitly declared — the classifier never
     applies a transcription convention silently."""
