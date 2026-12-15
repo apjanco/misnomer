@@ -149,7 +149,8 @@ misnomer version
 ```
 
 Note: `score` and `score-batch` default to `--scorer-version 1.0`, while the
-Python API (`ScorerConfig`) defaults to `1.1`. Pass `--scorer-version 1.1` for
+Python API (`score()`, `score_batch()`, `score_jsonl()`, `Scorer` and `ScorerConfig`)
+defaults to `1.1`. Pass `--scorer-version 1.1` for
 the same behaviour as `misnomer.score()`.
 
 ## How it works

@@ -385,6 +385,21 @@ def _score_with_models(
     )
 
 
+def _resolve_config(config: ScorerConfig | None, scorer_version: str | None) -> ScorerConfig:
+    """The configuration to score with. Without a ``config``, the default
+    ``ScorerConfig`` (scorer 1.1), pinned to ``scorer_version`` when given.
+    A ``scorer_version`` that contradicts ``config`` is an error rather
+    than silently ignored."""
+    if config is None:
+        return ScorerConfig() if scorer_version is None else ScorerConfig(scorer_version=scorer_version)
+    if scorer_version is not None and scorer_version != config.scorer_version:
+        raise ValueError(
+            f"scorer_version={scorer_version!r} contradicts config.scorer_version="
+            f"{config.scorer_version!r}; pass one or the other"
+        )
+    return config
+
+
 class Scorer:
     """A scorer with its models loaded once, for scoring many pairs.
 
@@ -396,8 +411,8 @@ class Scorer:
             report = scorer.score(pred, gt)
     """
 
-    def __init__(self, config: ScorerConfig | None = None, scorer_version: str = "1.0"):
-        self.config = config or ScorerConfig(scorer_version=scorer_version)
+    def __init__(self, config: ScorerConfig | None = None, scorer_version: str | None = None):
+        self.config = _resolve_config(config, scorer_version)
         self.lm = LMScorer(self.config)
         self.embedder = Embedder(self.config)
         self.dictionary = _build_dictionary(self.config)
@@ -439,24 +454,24 @@ def clear_model_cache() -> None:
 def score(
     predicted: str | None,
     ground_truth: str | None,
-    scorer_version: str = "1.0",
+    scorer_version: str | None = None,
     metadata: dict[str, object] | None = None,
     config: ScorerConfig | None = None,
 ) -> SemanticErrorReport:
     """Score one pair. Models are loaded on the first call and reused by later
     calls with the same configuration (see clear_model_cache)."""
-    cfg = config or ScorerConfig(scorer_version=scorer_version)
+    cfg = _resolve_config(config, scorer_version)
     return _cached_scorer(cfg).score(predicted, ground_truth, metadata)
 
 
 def score_batch(
     pairs: list[tuple[str, str]] | list[tuple[str, str, dict]],
-    scorer_version: str = "1.0",
+    scorer_version: str | None = None,
     metadata: dict[str, object] | None = None,
     config: ScorerConfig | None = None,
 ) -> list[SemanticErrorReport]:
     """Score multiple document pairs, loading models only once."""
-    scorer = Scorer(config or ScorerConfig(scorer_version=scorer_version))
+    scorer = Scorer(_resolve_config(config, scorer_version))
     reports = []
     for pair in pairs:
         pred, gt = pair[0], pair[1]
@@ -470,7 +485,7 @@ def score_jsonl(
     output_path: str | Path,
     predicted_field: str = "predicted",
     ground_truth_field: str = "ground_truth",
-    scorer_version: str = "1.0",
+    scorer_version: str | None = None,
     config: ScorerConfig | None = None,
 ) -> int:
     """Score document pairs from a JSONL file and write reports to another JSONL file.
@@ -491,7 +506,8 @@ def score_jsonl(
     ground_truth_field:
         Key in each input record that contains the ground truth text.
     scorer_version:
-        Scorer version string, pinned for reproducibility.
+        Scorer version string, pinned for reproducibility. Defaults to the
+        ``ScorerConfig`` default (1.1).
     config:
         Optional :class:`ScorerConfig` override.
 
@@ -500,7 +516,7 @@ def score_jsonl(
     int
         Number of records scored.
     """
-    scorer = Scorer(config or ScorerConfig(scorer_version=scorer_version))
+    scorer = Scorer(_resolve_config(config, scorer_version))
 
     input_path = Path(input_path)
     output_path = Path(output_path)
