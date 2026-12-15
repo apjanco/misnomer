@@ -9,6 +9,18 @@ from misnomer.config import ScorerConfig
 log = logging.getLogger(__name__)
 
 
+
+def _crop_to(cache, length: int) -> None:
+    """Shrink a DynamicCache to ``length`` tokens.
+
+    Passes the number of tokens to remove as a negative value: transformers
+    >= 5 rejects a positive (target-length) argument to ``crop``, and older
+    versions accept the negative form with the same meaning.
+    """
+    remove = cache.get_seq_length() - length
+    if remove > 0:
+        cache.crop(-remove)
+
 class LMScorer:
     """Compute per-word perplexity using a causal language model.
 
@@ -427,7 +439,7 @@ class LMScorer:
                 continue
 
             crop_len = word_token_indices[i][0]
-            cache.crop(crop_len)
+            _crop_to(cache, crop_len)
 
             pred_ids = tok(" " + predicted, add_special_tokens=False)["input_ids"]
             if not pred_ids:
@@ -468,7 +480,7 @@ class LMScorer:
                 # appended, so the next (smaller) position's crop sees only
                 # real ground-truth prefix, not this position's candidate
                 # branch.
-                cache.crop(crop_len)
+                _crop_to(cache, crop_len)
 
             s_pred = -total_pred_lp
             results[i] = (s_gold, s_pred)
